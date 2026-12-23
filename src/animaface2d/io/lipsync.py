@@ -2,6 +2,7 @@
 Sem fallback fictício de fonemas; erros de modelo/decodificação são explícitos.
 """
 from pathlib import Path
+from io import BytesIO
 import wave
 import numpy as np
 from scipy.signal import resample_poly
@@ -14,9 +15,14 @@ MAX_WAV_BYTES=96*1024*1024
 
 def read_pcm(path):
     try:
-        path=Path(path)
-        if path.stat().st_size>MAX_WAV_BYTES:raise ProjectDataError("WAV excede 96 MB.")
-        with wave.open(str(path),"rb") as f:
+        if isinstance(path,bytes):
+            if len(path)>MAX_WAV_BYTES:raise ProjectDataError("WAV excede 96 MB.")
+            source=BytesIO(path)
+        else:
+            path=Path(path)
+            if path.stat().st_size>MAX_WAV_BYTES:raise ProjectDataError("WAV excede 96 MB.")
+            source=str(path)
+        with wave.open(source,"rb") as f:
             n,rate,channels,width=f.getnframes(),f.getframerate(),f.getnchannels(),f.getsampwidth()
             if not 8000<=rate<=96000 or not 1<=channels<=2 or width not in (1,2,3,4) or not 0<n<=rate*MAX_SECONDS:
                 raise ProjectDataError("Use WAV PCM mono/estéreo, 8–96 kHz, até 180 segundos.")
@@ -36,13 +42,16 @@ def read_pcm(path):
     if rate!=16000:mono=resample_poly(mono,16000//g,rate//g)
     return np.clip(mono,-1,1),n/rate
 
-def analyze_wav(path, language="en-us", model_path=None):
+def analyze_wav(path, language="en-us", model_path=None, transcript=""):
     samples,duration=read_pcm(path)
+    return analyze_samples(samples,duration,language,model_path,transcript)
+
+def analyze_samples(samples,duration,language="en-us",model_path=None,transcript=""):
     if float(np.max(np.abs(samples)))<.003:
         return LipTrack(duration,(VisemeSegment(0.,duration,"SIL","REST"),))
     if language == "pt-br":
         from animaface2d.io.portuguese import analyze_portuguese
-        return analyze_portuguese(samples,duration,model_path)
+        return analyze_portuguese(samples,duration,model_path,transcript)
     if language != "en-us":
         raise ProjectDataError("Idioma de reconhecimento inválido.")
     try:

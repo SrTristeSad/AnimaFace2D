@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## 23/12/2026 — TD — controle de comportamento v6
+Movimento automático é um envelope de RMS de áudio PCM a 20 Hz normalizado, persistido como níveis. Suavização e reações são determinísticas e independentes de FPS/saltos. Nenhuma inferência automática de emoção: expressões são escolhidas manualmente. Escutar ignora a trilha de voz labial e permite analisar sem modelo; para ativar fala sem fonemas, exige reanálise. Apenas Lip-sync desativa inclusive piscada automática (interpretação estrita do prompt, diferente do idle do CT8); chaves manuais permanecem. Formato 6 só quando necessário, com v5 preservada para timelines antigas e blend anterior.
+
+PT-BR: roteiro opcional como vocabulário de Vosk dinâmico com UTF-8 e palavra desconhecida; não inventar palavras ausentes. Limites acústicos estimados pela mudança espectral próxima à proporção esperada (máximo 35 ms); não reivindicar forced alignment. [CT8 Auto Motions](https://manual.reallusion.com/CrazyTalk_8/ENU/Content/Resources/CT8/08_Animation/Auto_Motions.htm) confirma os três modos, sendo inspiração apenas de organização funcional.
+
+
 ## 23/12/2026 — TD — timeline v5 e reconhecimento PT-BR experimental
 Decisão técnica: guardar a voz original em audio/voice.wav e metadados de timeline em project.json; hash SHA-256, validação de tamanho/PCM/duração, gravação atômica e formato mínimo compatível. Uma timeline por projeto nesta etapa; camada alvo com rig obrigatório. Chaves em segundos, FPS configurável 1–60 e interpolação via FacePose existente.
 

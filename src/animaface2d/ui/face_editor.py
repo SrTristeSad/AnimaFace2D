@@ -141,6 +141,12 @@ class FaceEditorDialog(QDialog):
             controls.addRow(label, slider)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(control_widget);scroll.setMaximumHeight(230)
         layout.addWidget(scroll)
+        from animaface2d.core.expression_library import EXPRESSIONS
+        preset_row=QHBoxLayout()
+        preset_row.addWidget(QLabel("Testar expressão"))
+        self.expression_presets=QComboBox();self.expression_presets.addItems(list(EXPRESSIONS));preset_row.addWidget(self.expression_presets)
+        preset_button=QPushButton("Aplicar à prévia");preset_button.clicked.connect(self._apply_expression);preset_row.addWidget(preset_button);preset_row.addStretch()
+        layout.addLayout(preset_row)
         self.status = QLabel("Valores de teste não são salvos como animação.")
         layout.addWidget(self.status)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -196,6 +202,13 @@ class FaceEditorDialog(QDialog):
 
     def _update_mesh(self):
         self.fitting.set_mesh(self.controller.face_mesh(self.rig))
+        self._render()
+
+    def _apply_expression(self):
+        from animaface2d.core.expression_library import EXPRESSIONS
+        pose=EXPRESSIONS[self.expression_presets.currentText()]
+        for key,_,_ in self.CONTROLS:
+            slider=self.sliders[key];slider.blockSignals(True);slider.setValue(round(getattr(pose,key)*100));slider.blockSignals(False)
         self._render()
 
     def _render(self, *_):

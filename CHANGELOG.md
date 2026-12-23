@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 23/12/2026 — Modos de comportamento, biblioteca e português guiado
+- Falar reage à energia e aos ataques da voz e preserva visemas; Escutar reage sem sincronizar os lábios e não precisa do modelo de fala; Apenas Lip-sync desativa a camada automática, mantendo chaves manuais.
+- Parâmetros: intensidade, limiar, suavização, piscar e intensidade por região. Perfil de voz e parâmetros persistidos em v6, leitura v1–v5.
+- Sete expressões combináveis, com prévia no fitting e inserção de chaves; oito movimentos reutilizáveis com duração e intensidade.
+- PT-BR: vocabulário guiado por roteiro opcional, normalização de ganho de voz baixa, ditongos separados e refinamento por fluxo espectral. Reanálise preserva chaves manuais. Resultados ainda aproximados, não alinhamento supervisionado.
+
+
 ## 23/12/2026 — PT-BR, gravação e timeline inicial
 - Reconhecimento offline PT-BR via Vosk com pronúncia IPA e tempos intrapalavra estimados; EN-US preservado.
 - Captura PCM através de QAudioSource; gravação de até 180 s; mensagens de erro e cancelamento.

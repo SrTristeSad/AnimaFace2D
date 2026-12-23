@@ -9,13 +9,16 @@ import numpy as np
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QPainter, QColor, QPen, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QScrollArea,
-    QComboBox,QSpinBox,QDoubleSpinBox,QInputDialog,QDialog,QFormLayout,QDialogButtonBox,QMessageBox)
+    QComboBox,QSpinBox,QDoubleSpinBox,QInputDialog,QDialog,QFormLayout,QDialogButtonBox,QMessageBox,QCheckBox)
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
 from animaface2d.core.timeline import Timeline,PoseKey
 from animaface2d.core.face import FacePose
+from animaface2d.core.auto_motion import MODES,MotionSettings,mix_poses
+from animaface2d.core.expression_library import EXPRESSIONS,MOVEMENTS,expression_pose,movement_keys
+from animaface2d.io.voice_profile import voice_profile
 from animaface2d.core.viseme import SHAPES,LipTrack
 from animaface2d.core.errors import ProjectError
-from animaface2d.io.lipsync import MAX_WAV_BYTES
+from animaface2d.io.lipsync import MAX_WAV_BYTES,read_pcm
 from animaface2d.ui.lipsync_dialog import LipSyncDialog
 from animaface2d.ui.stage import qimage_from_pil
 from animaface2d.engine.adjustments import render_preview
@@ -26,7 +29,7 @@ class Tracks(QWidget):
     seek=Signal(float)
     edit=Signal(float,int)
     def __init__(self):
-        super().__init__();self.timeline=None;self.position=0.;self.zoom=100;self.waveform=[];self.setMinimumHeight(115)
+        super().__init__();self.timeline=None;self.position=0.;self.zoom=100;self.waveform=[];self.setMinimumHeight(138)
     def configure(self,timeline,audio):
         self.timeline=timeline;self.waveform=[]
         if audio:
@@ -55,7 +58,7 @@ class Tracks(QWidget):
         if self.timeline:self.edit.emit(self._time(event),int(event.position().y())//23)
     def paintEvent(self,event):
         p=QPainter(self);p.fillRect(self.rect(),QColor("#222934"));p.setPen(QColor("#cbd4e1"))
-        for i,label in enumerate(("Tempo","Voz","Visemas","Expressões","Movimentos")):
+        for i,label in enumerate(("Tempo","Voz","Visemas","Expressões","Movimentos","Automático")):
             p.drawText(5,i*23+16,label);p.drawLine(0,(i+1)*23,self.width(),(i+1)*23)
         t=self.timeline
         if not t:return
@@ -72,7 +75,12 @@ class Tracks(QWidget):
         for row,keys in ((3,t.expressions),(4,t.movements)):
             for k in keys:
                 x=int(self.x(k.time));p.fillRect(x-3,row*23+5,7,13,QColor("#e4b96a"))
-        p.setPen(QPen(QColor("#ff7272"),2));x=int(self.x(self.position));p.drawLine(x,0,x,115)
+        if t.motion.mode!="lip" and t.voice.levels:
+            p.setPen(QColor("#77b5df"))
+            for i,level in enumerate(t.voice.levels):
+                x=int(self.x(i/20));h=round(20*max(0.,level-t.motion.threshold)*t.motion.strength)
+                if x<=self.x(t.lip.duration):p.drawLine(x,136-h,x,136)
+        p.setPen(QPen(QColor("#ff7272"),2));x=int(self.x(self.position));p.drawLine(x,0,x,138)
 
 class TimelinePanel(QWidget):
     def __init__(self,window):
@@ -90,8 +98,17 @@ class TimelinePanel(QWidget):
         self.intensity=QDoubleSpinBox();self.intensity.setRange(0,1);self.intensity.setSingleStep(.1);self.intensity.setPrefix("Lábios ");self.intensity.valueChanged.connect(lambda v:self.change(intensity=v));row.addWidget(self.intensity)
         self.zoom=QSpinBox();self.zoom.setRange(20,400);self.zoom.setValue(100);self.zoom.setSuffix(" px/s");row.addWidget(self.zoom)
         self.status=QLabel("Configure um rosto.");row.addWidget(self.status,1)
+        motionrow=QHBoxLayout();layout.addLayout(motionrow)
+        self.mode=QComboBox()
+        for name,label in MODES.items():self.mode.addItem(label,name)
+        self.mode.currentIndexChanged.connect(self.set_mode);motionrow.addWidget(self.mode)
+        self.auto_settings=self.button(motionrow,"Movimento automático…",self.edit_motion_settings)
+        self.expression_button=self.button(motionrow,"Expressões…",self.expression_library)
+        self.movement_button=self.button(motionrow,"Biblioteca de movimentos…",self.movement_library)
+        self.reanalyze_button=self.button(motionrow,"Reanalisar voz…",self.reanalyze_voice)
+        motionrow.addStretch(1)
         self.tracks=Tracks();self.tracks.seek.connect(self.seek);self.tracks.edit.connect(self.edit_at);self.zoom.valueChanged.connect(self.set_zoom)
-        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(140);layout.addWidget(area)
+        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(163);layout.addWidget(area)
         keys=QHBoxLayout();layout.addLayout(keys);self.kind=QComboBox();self.kind.addItems(["Expressões","Movimentos"]);keys.addWidget(self.kind)
         self.button(keys,"Adicionar / editar chave",self.edit_key);self.button(keys,"Copiar chave",self.copy_key)
         self.button(keys,"Colar chave",self.paste_key);self.button(keys,"Remover chave",self.remove_key)
@@ -129,6 +146,9 @@ class TimelinePanel(QWidget):
         elif t != self.current:
             self.tracks.timeline=t;self.tracks.resize_track()
         self.current=t
+        self.mode.blockSignals(True);self.mode.setCurrentIndex(self.mode.findData(t.motion.mode if t else "lip"));self.mode.blockSignals(False)
+        for widget in (self.mode,self.auto_settings,self.expression_button,self.movement_button,self.reanalyze_button):
+            widget.setEnabled(enabled)
         if not enabled:self.player.pause()
         self.source=None;self.mesh=None;self.adjustments=None
         self.fps.blockSignals(True);self.intensity.blockSignals(True)
@@ -144,10 +164,77 @@ class TimelinePanel(QWidget):
             dlg=LipSyncDialog(self.controller,layer.face_rig,self.controller.face_editor_source(layer.id),self.window._errors,self)
             if dlg.exec()==QDialog.DialogCode.Accepted:
                 with open(dlg.audio_path,"rb") as f: raw=f.read(MAX_WAV_BYTES+1)
-                self.controller.set_timeline(Timeline(layer.id,dlg.track,sha256(raw).hexdigest()),raw)
+                self.controller.set_timeline(Timeline(layer.id,dlg.track,sha256(raw).hexdigest(),motion=MotionSettings(mode=dlg.mode.currentData()),voice=dlg.profile,has_lips=dlg.has_lips),raw)
                 self.refresh();self.window._refresh();self.seek(0)
             dlg.deleteLater()
         except (OSError,ProjectError) as exc:self.report(exc)
+    def set_mode(self):
+        if not self.current:return
+        mode=self.mode.currentData()
+        if not self.current.has_lips and mode!="listen":
+            self.status.setText("Reanalise a voz antes de ativar a fala.")
+            self.mode.blockSignals(True);self.mode.setCurrentIndex(self.mode.findData("listen"));self.mode.blockSignals(False);return
+        profile=self.current.voice
+        if not profile.levels and mode!="lip":
+            try:
+                samples,duration=read_pcm(self.raw);profile=voice_profile(samples,duration)
+            except ProjectError as exc:self.report(exc);return
+        self.change(motion=replace(self.current.motion,mode=mode),voice=profile)
+    def reanalyze_voice(self):
+        if not self.current or not self.raw:return
+        if QMessageBox.question(self,"Reanalisar voz","As correções de visemas serão substituídas; chaves de expressão e movimento serão preservadas. Desfazer está disponível.") != QMessageBox.StandardButton.Yes:return
+        layer=self.window._active_layer()
+        if not layer or layer.id!=self.current.layer_id:return
+        self.player.pause()
+        try:
+            dlg=LipSyncDialog(self.controller,layer.face_rig,self.controller.face_editor_source(layer.id),self.window._errors,self)
+            dlg.mode.setCurrentIndex(dlg.mode.findData("talk"))
+            path=Path(self._temp.name)/"reanalyze.wav";path.write_bytes(self.raw)
+            dlg.audio_path=str(path);dlg.retry.setEnabled(True);dlg.status.setText("Escolha idioma, modo, modelo e roteiro; clique Reanalisar.")
+            if dlg.exec()==QDialog.DialogCode.Accepted:
+                self.change(lip=dlg.track,voice=dlg.profile,has_lips=dlg.has_lips,motion=replace(self.current.motion,mode=dlg.mode.currentData()))
+            dlg.deleteLater()
+        except (OSError,ProjectError) as exc:self.report(exc)
+    def edit_motion_settings(self):
+        if not self.current:return
+        dialog=QDialog(self);dialog.setWindowTitle("Movimento automático");form=QFormLayout(dialog);controls={}
+        for name,label in (("strength","Intensidade"),("threshold","Limiar de voz"),("smoothing","Suavização"),("head","Cabeça"),("eyes","Olhos"),("brows","Sobrancelhas")):
+            c=QDoubleSpinBox();c.setRange(0,1);c.setSingleStep(.05);c.setValue(getattr(self.current.motion,name));form.addRow(label,c);controls[name]=c
+        blink=QCheckBox("Piscadas automáticas");blink.setChecked(self.current.motion.blink);form.addRow(blink)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec():self.change(motion=replace(self.current.motion,blink=blink.isChecked(),**{n:c.value() for n,c in controls.items()}))
+    def expression_library(self):
+        if not self.current:return
+        dialog=QDialog(self);dialog.setWindowTitle("Biblioteca de expressões");form=QFormLayout(dialog)
+        primary=QComboBox();primary.addItems(list(EXPRESSIONS));form.addRow("Expressão",primary)
+        strength=QDoubleSpinBox();strength.setRange(0,1);strength.setSingleStep(.1);strength.setValue(1);form.addRow("Intensidade",strength)
+        secondary=QComboBox();secondary.addItems(["Nenhuma",*EXPRESSIONS]);form.addRow("Combinar com",secondary)
+        blend=QDoubleSpinBox();blend.setRange(0,1);blend.setSingleStep(.1);blend.setValue(.5);form.addRow("Intensidade secundária",blend)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec():
+            pose=expression_pose(primary.currentText(),strength.value(),secondary.currentText() if secondary.currentIndex() else None,blend.value())
+            self.kind.setCurrentIndex(0);self.put(pose)
+    def movement_library(self):
+        if not self.current:return
+        start=self.key_time();available=self.current.lip.duration-start
+        if available<.05:self.status.setText("Sem duração disponível após o cursor.");return
+        dialog=QDialog(self);dialog.setWindowTitle("Biblioteca de movimentos");form=QFormLayout(dialog)
+        name=QComboBox();name.addItems(list(MOVEMENTS));form.addRow("Movimento",name)
+        duration=QDoubleSpinBox();duration.setRange(.05,available);duration.setValue(min(1.,available));duration.setSingleStep(.1);form.addRow("Duração (s)",duration)
+        strength=QDoubleSpinBox();strength.setRange(0,1);strength.setValue(1.);strength.setSingleStep(.1);form.addRow("Intensidade",strength)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec():self.insert_movement(name.currentText(),start,min(available,duration.value()),strength.value())
+    def insert_movement(self,name,start,duration,strength):
+        if not self.current:return
+        try:
+            generated=movement_keys(name,start,duration,strength,self.current.lip.duration)
+            # Mescla com a trilha existente sem apagar chaves fora do intervalo.
+            from animaface2d.core.timeline import interpolate
+            old=self.current.movements
+            times=sorted(set(k.time for k in generated)|set(k.time for k in old))
+            keys=tuple(PoseKey(t,mix_poses(interpolate(old,t),interpolate(generated,t))) if start<=t<=generated[-1].time else PoseKey(t,interpolate(old,t)) for t in times)
+            self.change(movements=keys)
+        except ProjectError as exc:self.report(exc)
     def clear_track(self):
         if self.current:
             self.controller.set_timeline(None,None);self.refresh();self.window._refresh();self.window._stage.replace_image(self.window._current_image())
@@ -206,9 +293,9 @@ class TimelinePanel(QWidget):
         if not self.current:return
         previous=self.selected();pose=previous.pose if previous else FacePose()
         dialog=QDialog(self);dialog.setWindowTitle("Chave facial");form=QFormLayout(dialog);controls={}
-        names=("smile","brows","blink_left","blink_right","mouth_open") if self.kind.currentIndex()==0 else ("turn","tilt","gaze_left_x","gaze_left_y","gaze_right_x","gaze_right_y")
+        names=("smile","brows","blink_left","blink_right","mouth_open","mouth_round","mouth_wide") if self.kind.currentIndex()==0 else ("turn","tilt","gaze_left_x","gaze_left_y","gaze_right_x","gaze_right_y","blink_left","blink_right","brows")
         for name in names:
-            control=QDoubleSpinBox();control.setRange(0 if name in ("blink_left","blink_right","mouth_open") else -1,1);control.setSingleStep(.1);control.setValue(getattr(pose,name));form.addRow(name,control);controls[name]=control
+            control=QDoubleSpinBox();control.setRange(0 if name in ("blink_left","blink_right","mouth_open","mouth_round","mouth_wide") else -1,1);control.setSingleStep(.1);control.setValue(getattr(pose,name));form.addRow(name,control);controls[name]=control
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
         if dialog.exec():self.put(replace(pose,**{n:c.value() for n,c in controls.items()}))
     def copy_key(self):
@@ -223,6 +310,7 @@ class TimelinePanel(QWidget):
         if not self.current:return
         self.player.pause();self.seek(time)
         if row in (3,4):self.kind.setCurrentIndex(row-3);self.edit_key()
+        elif row==5:self.edit_motion_settings()
         elif row==2:
             segs=list(self.current.lip.segments)
             for i,s in enumerate(segs):

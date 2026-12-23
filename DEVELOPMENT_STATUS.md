@@ -1,5 +1,9 @@
 # Estado do desenvolvimento
 
+## 23/12/2026 — Evolução dos comportamentos e biblioteca
+Três modos implementados, parâmetros automáticos persistentes, trilha de atividade, sete expressões e oito movimentos. Os recursos novos reutilizam FacePose e malha triangular existentes. Roteiro opcional melhora reconhecimento PT-BR em teste de uma frase sintetizada, sem garantir precisão em fala natural. Restam calibração ampla, perfil com transcrição/alinhamento fonético mais preciso, clipes independentes, exportação, pacote Windows e homologação física. Dependências GPL opcionais continuam em avaliação antes de distribuição comercial.
+
+
 ## 23/12/2026 — PT-BR, microfone e timeline (incremento)
 Implementadas as primeiras trilhas não destrutivas com um personagem e uma voz WAV por projeto, persistência v5, edição das chaves e prévia. PT-BR roda localmente com modelo selecionado; teste de áudio sintético reconheceu apenas parte da frase. Gravação PCM implementada, mas nenhum microfone físico foi homologado. Faltam alinhamento fonético por áudio, validação com fala natural, modos Falar/Escutar e movimentos automáticos, múltiplos clipes, exportação e Windows. A dependência fonemizadora GPL é opcional para desenvolvimento: revisar antes de empacotar comercialmente.
 

@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## 23/12/2026 — Comportamento e roteiro
+Não foram acrescentadas bibliotecas ou modelos de terceiros. O reconhecimento experimental mantém Vosk/phonemizer/eSpeak NG já declarados (licenças a revisar antes de distribuição). O código de envelope, biblioteca e poses é original. Nenhum ativo de CrazyTalk foi incluído.
+
+
 ## 23/12/2026 — Dependências opcionais de desenvolvimento PT-BR
 Vosk 0.3.45 (Apache 2.0) e vosk-model-small-pt-0.3 (Apache 2.0 na [página oficial](https://alphacephei.com/vosk/models)); modelo de 31 MB obtido separadamente, não incluído no Git. Phonemizer 3.3.0 (GPLv3+) e eSpeak NG (GPL) via espeakng-loader 0.2.4 foram instalados para experimentar fonemização PT-BR; não distribuídos junto ao repositório. Revisar licenças e dependências transitivas, inclusive a compatibilidade com o modelo de distribuição comercial escolhido, antes de empacotar. Qt Multimedia já integra PySide6. Não há instalador/publicação binária nesta etapa.
 

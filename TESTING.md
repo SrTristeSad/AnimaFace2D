@@ -1,5 +1,12 @@
 # Testes
 
+## Execução — comportamentos 2D, biblioteca, PT-BR guiado — 23/12/2026
+- Baseline 552 testes; integração intermediária 577; execução final: **579 aprovados**, 0 falhas, 1 aviso externo anyio, 19,21 s. Linux x86_64 / Python 3.12 / Qt offscreen. 27 casos novos incluindo modos, RMS/DC, intensidade, piscadas, limiar, duração, oito movimentos, sete expressões, combinação, render, prévia sem áudio, perfil persistente v6 e leitura/gravação v5, undo/redo, fechamento MBP, ditongos, fronteiras acústicas, Escutar sem modelo e UI.
+- Mesma amostra sintética eSpeak PT-BR de 4,1445 s: “Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho.” Sem roteiro: 2/13 palavras reconhecidas; roteiro guiado: 12/13 (omitiu “olá”), 55 segmentos e 9 formas de visema, incluindo repouso. Não generalizar como taxa de acerto em gravações naturais. Teste opcional real usa ANIMAFACE_TEST_PT_MODEL, ANIMAFACE_TEST_PT_WAV e ANIMAFACE_TEST_PT_TRANSCRIPT.
+- Inspeção visual Qt offscreen 1280×800: seis linhas do painel, controles de modo, biblioteca e região automática, waveform, marca temporal. Imagem sintética simples; não homologação artística/fotográfica.
+- Perfil RMS isolado de 180 s por repetição da amostra, PCM mono 16 kHz já em memória, 3601 níveis em 0,05 s (uma execução no ambiente Linux, não inclui reconhecimento, decodificação ou renderização). Não é benchmark de FPS, RAM ou Windows.
+- Qt/FFmpeg leu WAV real; ambiente sem dispositivo físico de áudio. Não testadas gravação/saída audível, precisão PT-BR de falantes reais, estabilidade prolongada, desempenho em PC modesto ou Windows 10/11.
+
 ## Execução — PT-BR, microfone, timeline — 23/12/2026
 - Baseline 545 aprovados. Primeira integração: 544 aprovados, 1 falha por expectativa de versão máxima 4 (atualizada para 5, teste de gravação v4 mantido).
 - Suite com 7 testes novos: 552 aprovados, 1 aviso externo anyio, 16,20 s (execução final), Qt offscreen Linux; inclui reconhecimento PT-BR real (variáveis ANIMAFACE_TEST_PT_MODEL e ANIMAFACE_TEST_PT_WAV), persistência v5, integridade, undo/redo, interpolação, correção/edição de chaves, forma de onda, WAV PCM e ausência explícita de dispositivo.

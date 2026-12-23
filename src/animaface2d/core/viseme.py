@@ -53,6 +53,11 @@ class LipTrack:
             if not isinstance(s,VisemeSegment) or s.start<last-1e-9 or s.end>self.duration+1e-9:
                 raise ProjectDataError("Segmentos sobrepostos ou fora do áudio.")
             last=s.end
+    def viseme_at(self,time):
+        if not 0<=time<self.duration or not self.segments:return "REST"
+        i=bisect_right(self.segments,time,key=lambda s:s.start)-1
+        if i<0 or time>=self.segments[i].end:return "REST"
+        return self.segments[i].viseme
     def pose_at(self,time):
         if not 0<=time<self.duration or not self.segments:return FacePose()
         i=bisect_right(self.segments,time,key=lambda s:s.start)-1

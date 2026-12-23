@@ -63,29 +63,29 @@ Recursos que aparecem no prompt-mestre mas não têm correspondência no CT8 est
 | FP-036 | Arrastar e duplicar chaves labiais | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-037 | Visemas adicionais do projeto (MBP, FV, L, dentais, arredondados, repouso) | Prompt-mestre | Sim | Não confirmado | Planejado |
 | FP-038 | Texto para fala (Converting Text to Speech) como uma das quatro formas de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado (método) | Planejado |
-| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Parcial (PT-BR Vosk + IPA, limites fonéticos estimados; teste de fala sintética real com palavras omitidas) |
+| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Parcial (PT-BR Vosk + IPA; roteiro guiado 12/13 palavras vs 2/13 sem roteiro em uma frase sintética; fronteiras acústicas aproximadas) |
 | FP-040 | Gravação pelo microfone (Sound Recorder) como forma de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado | Parcial (captura QAudioSource implementada; PCM e erro sem microfone testados; hardware Windows pendente) |
 | FP-041 | Importação de arquivos WAV, MP3, M4A e AIFF | CT8 Adding Voice to a Character | Sim | Confirmado | Parcial (WAV PCM; outros formatos pendentes) |
 | FP-042 | Talking Scripts (ct7Script e CTS) | CT8 Adding Voice to a Character | Sim | Confirmado (nome) | Planejado |
-| FP-043 | Após gerar a voz, escolha do modo de carregamento: Idle Motion ou Auto Motion | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
+| FP-043 | Após gerar a voz, escolha do modo de carregamento: Idle Motion ou Auto Motion | CT8 Adding Voice to a Character | Sim | Confirmado | Testado (escolha Falar, Escutar, Apenas Lip-sync antes/depois da análise) |
 | FP-044 | Vozes, velocidade, volume e tonalidade do texto para fala | Prompt-mestre; não encontrados no CT8 | Sim | Não confirmado | Planejado |
 
 ## Auto Motion
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-050 | Auto Motion, movimento gerado a partir do áudio | Página oficial Auto Motion | Sim | Confirmado | Planejado |
-| FP-051 | Categorias Talk, Sing, Listen, Fun, Dance, Functional | Página oficial Auto Motion | Sim (ver observação) | Confirmado | Planejado |
-| FP-052 | Modo "Lip Sync Only" (Talk e Listen estão confirmados como Mode Settings) | Prompt-mestre; CT8 Auto Motion Settings (Talk e Listen) | Sim | Não confirmado | Planejado |
-| FP-053 | Smooth (suavização das oscilações da amplitude de voz) | CT8 Auto Motion Settings | Sim | Confirmado | Planejado |
+| FP-050 | Auto Motion, movimento gerado a partir do áudio | Página oficial Auto Motion | Sim | Confirmado | Testado (perfil RMS real, movimentos determinísticos 2D) |
+| FP-051 | Categorias Talk, Sing, Listen, Fun, Dance, Functional | Página oficial Auto Motion | Sim (ver observação) | Confirmado | Parcial (Falar/Escutar; outras categorias fora do escopo aprovado) |
+| FP-052 | Modo "Lip Sync Only" (Talk e Listen estão confirmados como Mode Settings) | CT8 Auto Motions e Idle Motions | Sim | Confirmado (CT8 mantém idle; aqui modo estrito) | Testado (desliga movimentos automáticos e preserva chaves manuais) |
+| FP-053 | Smooth (suavização das oscilações da amplitude de voz) | CT8 Auto Motion Settings | Sim | Confirmado | Testado (suavização triangular configurável) |
 | FP-054 | Spring (rebote e amortecimento após pico de voz) com Hard ou Soft | CT8 Auto Motion Settings | Sim | Confirmado | Planejado |
-| FP-055 | Threshold (faixa morta: só picos fora da faixa movem o ator) | CT8 Auto Motion Settings | Sim | Confirmado | Planejado |
+| FP-055 | Threshold (faixa morta: só picos fora da faixa movem o ator) | CT8 Auto Motion Settings | Sim | Confirmado | Testado (limiar configurável) |
 | FP-056 | Time Offset (atraso) | Página de marketing Auto Motion; não encontrado no painel CT8 | Sim | Parcial | Planejado |
 | FP-057 | Motion Curve (no CT8 aparece como Smooth Style, com opção Curve) | Página de marketing Auto Motion; CT8 Auto Motion Settings | Sim | Parcial | Planejado |
 | FP-058 | Ping-Pong | Página de marketing Auto Motion; não encontrado no painel CT8 | Sim | Parcial | Planejado |
 | FP-059 | Blend Motion (no CT8 aparece como blending de clipe de movimento, aba Parts, Pro) | Página de marketing; CT8 Auto Motion Settings | Sim | Parcial | Planejado |
-| FP-060 | Auto Motions clássicos 2D (cabeça, olhos, expressões) | Página oficial Auto Motion | Sim | Confirmado | Planejado |
-| FP-061 | Lip-sync constraint no painel Auto Motion Settings (botão Apply) | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
+| FP-060 | Auto Motions clássicos 2D (cabeça, olhos, expressões) | Página oficial Auto Motion | Sim | Confirmado | Testado (cabeça, olhos, sobrancelhas e piscar; intensidade por região) |
+| FP-061 | Lip-sync constraint no painel Auto Motion Settings (botão Apply) | CT8 Animation Tracks (lips) | Sim | Confirmado | Parcial (restrição de mandíbula por visema na v6; não replica painel proprietário) |
 | FP-062 | Auto Motion com movimento de corpo e ombros em 3D | Página oficial Auto Motion | Não | Não aplicável | Não aplicável |
 | FP-129 | Strength: intensidade do movimento (0 a 100 por parte, ou -100 a 100 para partes de duas direções) | CT8 Auto Motion Settings; CT8 Parts Movements | Sim | Confirmado | Parcial (intensidade global e controles diagnósticos na malha; não Auto Motion) |
 | FP-130 | Smooth Style: Linear, Ease Out, Ease Out 2, Ease In, Ease In 2 e Curve | CT8 Auto Motion Settings (aba Global, Pro) | Sim | Confirmado | Planejado |
@@ -120,8 +120,8 @@ Observação sobre FP-051: as categorias "Sing", "Fun" e "Dance" estão confirma
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
 | FP-090 | Trilha Voice com forma de onda | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (envelope de onda de WAV incorporado) |
-| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Parcial (chaves interpoladas, copiar/colar/remover; clipes reutilizáveis pendentes) |
-| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (voz, visemas, expressões, movimentos; demais trilhas ausentes) |
+| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Parcial (8 movimentos originais reutilizáveis inseridos como chaves; edição de clipes independentes pendente) |
+| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (voz, visemas, expressões, movimentos, atividade automática; demais trilhas ausentes) |
 | FP-093 | Loop (copiar e colar) e Repeat (arrastar a borda direita) e Speed; só nas trilhas Voice e Motion Clip. Menu Function não descrito | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
 | FP-094 | Play/Pause com Espaço, Stop com vírgula, Current Frame, zoom com + e -, Actual Size (30 fps), Fit to Window e Auto Hide Playbar | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (play/pause, navegação por quadro, FPS, zoom, atalhos na trilha; homologação de áudio e demais modos pendentes) |
 | FP-136 | Trilhas do CT8: Collect Clip, Transform, Motion Clip, Transform Body, Head, Face, Eye, Shoulder, Voice, Lips, Lip Options, Auto Motion, Physics (só 3D) e Music. Várias são Pro | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
@@ -192,8 +192,8 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-001 | Pontos faciais em número definido pela pesquisa, com edição manual de todos | Prompt-mestre seção 11 | Parcial (26 pontos editáveis, sem autodetecção) |
 | RQ-002 | Malha deformável com coordenadas UV, pesos e triangulação restrita | Prompt-mestre seção 12 | Parcial (Delaunay não restrita, UV implícita, âncoras, deformação afim; sem restrição anatômica) |
 | RQ-003 | Máscaras com pincel, borracha, suavidade e opacidade | Prompt-mestre seção 17 | Parcial (pincel, restauração, opacidade; suavidade pendente) |
-| RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Parcial (parâmetros combinados, smoothstep e chaves na timeline; presets pendentes) |
-| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (ZIP v5 com voz e timeline; v1–v4 legíveis) |
+| RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Testado (7 expressões originais, mistura, intensidades, prévia do rig e chaves; realismo não homologado) |
+| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v6 para perfil/modo automático; v1–v5 compatíveis) |
 | RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig e timeline) |
 | RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Decisão do projeto |
 
