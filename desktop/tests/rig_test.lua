@@ -3,7 +3,7 @@ local R=require("af.rig")
 local H=require("af.history")
 local n=0
 local function test(name,f)f();n=n+1;print("PASS "..name)end
-test("default 58 triangles",function() local m=assert(R.mesh(R.default()));assert(#m.triangles==58 and #m.points==34)end)
+test("default 58 triangles",function() local m=assert(R.mesh(R.default()));assert(#m.triangles==58 and #m.points==34);local c=R.curve(R.default(),R.groups[2].ids,true);assert(#c==49 and c[1][1]==c[#c][1])end)
 test("group translation retains relative shape",function()
  local p=R.default();local q=assert(R.transform(p,1,.02,.03,1,1,0,1,false));for i=1,26 do assert(math.abs(q[i][1]-p[i][1]-.02)<1e-10)end;assert(R.mesh(q))
 end)

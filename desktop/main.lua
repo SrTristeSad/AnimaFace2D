@@ -22,7 +22,7 @@ local function safe(f,...)
 end
 local function button(label,x,y,w,h,action,selected,disabled)
  local mx,my=love.mouse.getPosition();local hover=mx>=x and my>=y and mx<x+w and my<y+h
- rect(selected and"selected"or hover and not disabled and"line"or"panel",x,y,w,h,5)
+ rect(selected and"selected"or hover and not disabled and"line"or{.19,.215,.24},x,y,w,h,5)
  if selected then color("accent");g.rectangle("line",x+.5,y+.5,w-1,h-1,5,5)end
  color(disabled and"muted"or selected and"accent"or"text",disabled and .5 or 1)
  g.setFont(S.font);g.printf(label,x+4,y+(h-S.font:getHeight())/2,w-8,"center")
@@ -87,10 +87,13 @@ local function loadBytes(bytes,name,path)
  if name:lower():match("%.af2d$")then activate(Project.load(bytes,Native.crc),nil);notify("Projeto aberto. Salvar criará uma cópia, preservando o original.")
  else importImage(bytes,name)end
 end
+local function recoveryPath()return love.filesystem.getSaveDirectory().."/recovery.af2d"end
+local function clearRecovery()if love.filesystem.getInfo("recovery.af2d")then love.filesystem.remove("recovery.af2d")end end
 local function confirmReplace(fn)
  if S.dirty then
   local choice=love.window.showMessageBox("Alterações não salvas","Descartar a edição atual?",{"Descartar","Cancelar"},"warning",true)
   if choice~=1 then return end
+  clearRecovery()
  end
  fn()
 end
@@ -108,7 +111,7 @@ local function save(as)
  end
  if not path then return end
  if not path:lower():match("%.af2d$")then path=path..".af2d"end
- Native.save(path,Project.save(S.project,Native.crc));S.path=path;S.dirty=false;notify("Projeto salvo: "..path)
+ Native.save(path,Project.save(S.project,Native.crc));S.path=path;S.dirty=false;clearRecovery();notify("Projeto salvo: "..path)
 end
 local function appearance()
  local layer=Project.active(S.project);return layer.face_rig and layer.face_rig.appearance
@@ -124,7 +127,7 @@ local function export()
  local bytes=S.renderer:export(S.pose,S.strength,appearance());Native.save(path,bytes);notify("PNG exportado: "..path)
 end
 local function stageRect()
- local w,h=g.getDimensions();local bottom=S.mode=="fit"and 62 or 166
+ local w,h=g.getDimensions();local bottom=S.mode=="fit"and 70 or 166
  return 220,60,w-220-258,h-60-bottom
 end
 local function layoutImage()
@@ -137,8 +140,8 @@ local function fittingGuides()
  local x,y,w,h=layoutImage();local p=points();local function px(i)return x+p[i][1]*w,y+p[i][2]*h end
  for j=2,#Rig.groups do
   local group=Rig.groups[j];local line={}
-  for _,i in ipairs(group.ids)do local a,b=px(i);line[#line+1]=a;line[#line+1]=b end
-  if group.closed then line[#line+1]=line[1];line[#line+1]=line[2]end
+  local route=Rig.curve(p,group.ids,group.closed)
+  for _,v in ipairs(route)do line[#line+1]=x+v[1]*w;line[#line+1]=y+v[2]*h end
   color((S.group==j or S.group==1)and"accent"or"muted",.96);g.setLineWidth(S.group==j and 2.5 or 1.4);g.line(line)
  end
  local ids=Rig.groups[S.group].ids
@@ -301,7 +304,7 @@ local function play()
  if S.play then stop()else if S.time>=S.duration then seek(0)end;S.audio:play();S.play=true end
 end
 local function bottom()
- local w,h=g.getDimensions();local y=h-(S.mode=="fit"and 62 or 166)
+ local w,h=g.getDimensions();local y=h-(S.mode=="fit"and 70 or 166)
  rect("bg",220,y,w-220,h-y)
  if S.mode=="fit"then
   if S.project then
@@ -318,7 +321,7 @@ local function bottom()
   button(S.recording and"Parar rec."or"Gravar",w-258-82,y+8,72,30,recording,false,not S.project)
   local sx,sw=316,w-258-326
   rect("stage",sx,y+46,sw,82,3);local labels={"Voz","Visemas","Expressões","Movimentos"}
-  for i,n in ipairs(labels)do text(n,232,y+42+i*19,"muted",S.small);color("line");g.line(sx,y+43+i*19,sx+sw,y+43+i*19)end
+  for i,n in ipairs(labels)do text(n,232,y+46+(i-1)*19,"muted",S.small);color("line");g.line(sx,y+43+i*19,sx+sw,y+43+i*19)end
   if S.duration>0 then
    local tl=S.project.metadata.timeline
    -- Clicking a viseme cell opens a manual selector (keyboard-free).
@@ -328,7 +331,12 @@ local function bottom()
     tl.motion=tl.motion or {};tl.motion.mode=m[2];S.project.version=math.max(S.project.version,6);S.dirty=true
    end,(tl.motion or{}).mode==m[2])end
    local function tx(t)return sx+math.max(0,math.min(1,t/S.duration))*sw end
-   rect({.20,.45,.44},sx,y+46,sw,17,2)
+   rect({.20,.37,.37},sx,y+46,sw,17,2)
+   local levels=tl.voice and tl.voice.levels or {}
+   if #levels>0 then
+    color("accent",.85)
+    for px=0,math.floor(sw)-1 do local v=levels[math.floor(px/sw*(#levels-1))+1]or 0;local hh=math.min(8,v*8);g.line(sx+px,y+54-hh,sx+px,y+54+hh)end
+   end
    for _,v in ipairs(tl.lip.segments or {})do rect({.30,.48,.66},tx(v.start),y+65,math.max(1,tx(v["end"])-tx(v.start)),15,1)end
    for _,k in ipairs(tl.expressions or{})do rect({.66,.43,.65},tx(k.time)-2,y+85,5,13,1)end
    for _,k in ipairs(tl.movements or{})do rect({.64,.57,.26},tx(k.time)-2,y+104,5,13,1)end
@@ -348,7 +356,7 @@ function love.draw()
  text("AnimaFace2D",15,18,"text",S.title)
  local x=176
  for _,item in ipairs({{"Importar",function()choose(0)end},{"Abrir",function()choose(1)end},{"Salvar",function()save(false)end},{"Salvar como",function()save(true)end},{"Desfazer",undo},{"Refazer",redo}})do
-  local bw=item[1]=="Salvar como"and 94 or 80;button(item[1],x,14,bw,33,item[2],false,(item[1]~="Importar"and item[1]~="Abrir")and not S.project);x=x+bw+5
+  local bw=item[1]=="Salvar como"and 112 or 80;button(item[1],x,14,bw,33,item[2],false,(item[1]~="Importar"and item[1]~="Abrir")and not S.project);x=x+bw+5
  end
  button("Encaixe",w-250,14,75,33,function()switch("fit")end,S.mode=="fit",not S.project)
  button("Animar",w-170,14,75,33,function()switch("animate")end,S.mode=="animate",not S.project)
@@ -430,6 +438,11 @@ function love.filedropped(file)
  end)
 end
 function love.update(dt)
+ S.autosaveClock=(S.autosaveClock or 0)+dt
+ if S.autosaveClock>=60 then
+  S.autosaveClock=0
+  if S.project and S.dirty and not S.drag and not S.play and not S.recording then safe(function()Native.save(recoveryPath(),Project.save(S.project,Native.crc));notify("Cópia de recuperação atualizada.")end)end
+ end
  if S.recording then
   local r=S.recording;local d=r.device:getData();if d then r.parts[#r.parts+1]=d:getString()end
   if love.timer.getTime()-r.start>=179 then safe(recording)end
@@ -449,17 +462,22 @@ function love.quit()
  if S.recording then S.recording.device:stop();S.recording=nil end
  if S.dirty then
   local n=love.window.showMessageBox("Alterações não salvas","Fechar sem salvar?",{"Fechar","Cancelar"},"warning",true)
-  return n~=1
+  if n==1 then clearRecovery()end;return n~=1
  end
 end
 function love.load(args)
  S.font=g.newFont(14);S.small=g.newFont(12);S.title=g.newFont(19)
  g.setDefaultFilter("linear","linear");love.keyboard.setKeyRepeat(true)
  if args and args[1]=="--self-test"then
+  love.filesystem.setIdentity("AnimaFace2D-QA")
   local ok,err=xpcall(function()
    require("tests.smoke").run(S,{import=importImage,commit=commit,activate=activate,switch=switch,seek=seek,undo=undo,redo=redo,save=save},args[2]or"lua-smoke.txt")
   end,debug.traceback)
   local out=args[2]or"lua-smoke.txt"
   Native.save(out,ok and"PASS Lua/LOVE native smoke"or tostring(err));S.dirty=false;love.event.quit(ok and 0 or 1)
+ elseif love.filesystem.getInfo("recovery.af2d") then
+  local choice=love.window.showMessageBox("Recuperar projeto","Foi encontrada uma cópia de recuperação. Abrir a edição recuperada?",{"Recuperar","Descartar"},"warning",true)
+  if choice==1 then safe(function()activate(Project.load(Native.read(recoveryPath(),640*1024*1024),Native.crc),nil);S.dirty=true;notify("Projeto recuperado. Use Salvar para criar um arquivo definitivo.")end)
+  elseif choice==2 then clearRecovery()end
  end
 end

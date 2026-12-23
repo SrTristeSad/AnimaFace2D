@@ -25,7 +25,7 @@ A versão Lua é uma prévia verificável do encaixe e animação, não substitu
 - Recorte/máscara, ajustes de imagem e composição multicamada.
 - WEBP (PNG/JPEG/BMP no novo importador), editor completo de olhos/boca e preservação alfa em todos os componentes virtuais.
 - Reconhecimento local PT-BR por Vosk/eSpeak, direção facial por roteiro, clipes múltiplos, edição completa da timeline, zoom temporal, interpoladores e biblioteca de movimentos.
-- Biblioteca de personagens/recursos, salvamento automático e recuperação, exportação de sequência/MP4/áudio.
+- Biblioteca de personagens/recursos e exportação de sequência/MP4/áudio. A recuperação automática básica foi implementada (cópia atômica a cada 60 s durante edição ociosa); homologação em sessões longas ainda pendente.
 - Testes de produção Windows 10/11 cliente, microfone físico, qualidade de imagem real e desempenho no hardware alvo.
 
 O ZIP usa o formato anterior (v1–v8 com imagens válidas, metadados/entradas preservados), mas projetos sem camadas não abrem no editor, e dados de rosto/áudio/ajustes fora do recorte migrado não são visualizados integralmente. Limites de RGBA: 8192 px e 40 MP de origem, 16 MP de exportação. O renderer usa o mesmo C++ de 0.1.1 por C ABI; a triangulação Delaunay de 34 vértices é Lua e a prévia RGBA é limitada a 768 px.

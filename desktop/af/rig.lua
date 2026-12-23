@@ -90,4 +90,25 @@ function M.mesh(points)
  for i=37,35,-1 do p[i]=nil end
  return {points=p,triangles=out}
 end
+
+-- Smooth visual guides through the very same editable control points.
+-- Sampled Catmull-Rom is presentation only; the native triangulation stays unchanged.
+function M.curve(points,ids,closed)
+ local out={};local n=#ids
+ if n<3 then for _,i in ipairs(ids)do out[#out+1]=points[i]end;return out end
+ local function at(i)
+  if closed then return points[ids[(i-1)%n+1]] end
+  return points[ids[math.max(1,math.min(n,i))]]
+ end
+ for i=1,closed and n or n-1 do
+  local a,b,c,d=at(i-1),at(i),at(i+1),at(i+2)
+  for j=0,7 do
+   local t=j/8;local q={}
+   for k=1,2 do q[k]=.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t)end
+   out[#out+1]=q
+  end
+ end
+ out[#out+1]=at(closed and 1 or n)
+ return out
+end
 return M
