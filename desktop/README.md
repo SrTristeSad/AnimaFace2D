@@ -29,3 +29,7 @@ A versão Lua é uma prévia verificável do encaixe e animação, não substitu
 - Testes de produção Windows 10/11 cliente, microfone físico, qualidade de imagem real e desempenho no hardware alvo.
 
 O ZIP usa o formato anterior (v1–v8 com imagens válidas, metadados/entradas preservados), mas projetos sem camadas não abrem no editor, e dados de rosto/áudio/ajustes fora do recorte migrado não são visualizados integralmente. Limites de RGBA: 8192 px e 40 MP de origem, 16 MP de exportação. O renderer usa o mesmo C++ de 0.1.1 por C ABI; a triangulação Delaunay de 34 vértices é Lua e a prévia RGBA é limitada a 768 px.
+
+### Pacote de avaliação verificado
+
+[CI e artefatos 51252759128](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51252759128): três ambientes aprovados. O ZIP do Windows x64 tem cerca de 4,55 MiB; contém o aplicativo fused, a DLL C++ e o runtime LÖVE, sem Python/Qt/Mesa. Nos runners Windows, o teste gráfico foi executado com OpenGL por software; em computadores reais é necessário suporte ao OpenGL 2.1 ou OpenGL ES 2 conforme LÖVE. Extraia o ZIP inteiro e execute AnimaFace2D.exe. Não é versão comercial ou paridade integral com a antiga.

@@ -207,3 +207,5 @@ Deformação regional, geometria de cabeça 2D, proteção da malha e reamostrag
 ### Prévia 0.2.0 — migração Lua
 
 Feito: ligação C ABI sem Python, encaixe visual por grupos e pontos, histórico de guias, prévia nativa, componentes virtuais básicos, ZIP .af2d, WAV/microfone, modos/visemas e chaves manuais, exportação PNG. Não retirar a versão anterior nem anunciar distribuição comercial. Pendências: paridade de máscaras/ajustes, fonemas PT offline, edição completa de timeline/clipes/direção, bibliotecas, homologação de recuperação e exportação avançada. Nova CI Linux/Windows 2022/2025 executa LÖVE real e empacotamento portátil. Ver desktop/README.md e TESTING.md.
+
+CI final 51252759128: todos os jobs do workflow Lua aprovados, pacote portátil Windows x64 de avaliação gerado e inspecionado, com teste gráfico e headless também no executável fused. Os runners Windows usaram llvmpipe apenas durante o teste gráfico; pacote não contém Mesa. [Artefatos](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51252759128). Pendências de paridade acima mantidas.
