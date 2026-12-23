@@ -87,8 +87,8 @@ local function loadBytes(bytes,name,path)
  if name:lower():match("%.af2d$")then activate(Project.load(bytes,Native.crc),nil);notify("Projeto aberto. Salvar criará uma cópia, preservando o original.")
  else importImage(bytes,name)end
 end
-local function recoveryPath()return love.filesystem.getSaveDirectory().."/recovery.af2d"end
-local function clearRecovery()if love.filesystem.getInfo("recovery.af2d")then love.filesystem.remove("recovery.af2d")end end
+local function recoveryPath()assert(love.filesystem.createDirectory("recovery"),"Diretório de recuperação indisponível.");return love.filesystem.getSaveDirectory().."/recovery/recovery.af2d"end
+local function clearRecovery()if love.filesystem.getInfo("recovery/recovery.af2d")then love.filesystem.remove("recovery/recovery.af2d")end end
 local function confirmReplace(fn)
  if S.dirty then
   local choice=love.window.showMessageBox("Alterações não salvas","Descartar a edição atual?",{"Descartar","Cancelar"},"warning",true)
@@ -122,7 +122,9 @@ local function setAppearance(key,v)
 end
 local function export()
  if #S.warnings>0 then notify("Exportação bloqueada: o projeto contém recursos anteriores ainda não renderizados nesta interface.");return end
- local path=love.system.getOS()=="Windows"and Native.dialog(3)or (love.filesystem.getSaveDirectory().."/quadro-"..os.date("%Y%m%d-%H%M%S")..".png")
+ local path
+ if love.system.getOS()=="Windows"then path=Native.dialog(3)
+ else assert(love.filesystem.createDirectory("exports"),"Diretório de exportação indisponível.");path=love.filesystem.getSaveDirectory().."/exports/quadro-"..os.date("%Y%m%d-%H%M%S")..".png"end
  if not path then return end;if not path:lower():match("%.png$")then path=path..".png"end
  local bytes=S.renderer:export(S.pose,S.strength,appearance());Native.save(path,bytes);notify("PNG exportado: "..path)
 end
@@ -475,7 +477,7 @@ function love.load(args)
   end,debug.traceback)
   local out=args[2]or"lua-smoke.txt"
   Native.save(out,ok and"PASS Lua/LOVE native smoke"or tostring(err));S.dirty=false;love.event.quit(ok and 0 or 1)
- elseif love.filesystem.getInfo("recovery.af2d") then
+ elseif love.filesystem.getInfo("recovery/recovery.af2d") then
   local choice=love.window.showMessageBox("Recuperar projeto","Foi encontrada uma cópia de recuperação. Abrir a edição recuperada?",{"Recuperar","Descartar"},"warning",true)
   if choice==1 then safe(function()activate(Project.load(Native.read(recoveryPath(),640*1024*1024),Native.crc),nil);S.dirty=true;notify("Projeto recuperado. Use Salvar para criar um arquivo definitivo.")end)
   elseif choice==2 then clearRecovery()end

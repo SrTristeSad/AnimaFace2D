@@ -56,9 +56,9 @@ function M.run(S,a,report)
  a.switch("animate");a.seek(.4);assert(S.pose.mouth_open>.7)
  screenshot(".animate")
  S.dirty=true;S.play=false;S.autosaveClock=59;love.update(1.1)
- local recovery=Native.read(love.filesystem.getSaveDirectory().."/recovery.af2d",640*1024*1024)
+ local recovery=Native.read(love.filesystem.getSaveDirectory().."/recovery/recovery.af2d",640*1024*1024)
  assert(Project.load(recovery,Native.crc).metadata.timeline.lip.segments[1].viseme=="AI")
- love.filesystem.remove("recovery.af2d")
+ love.filesystem.remove("recovery/recovery.af2d")
  S.dirty=false
 end
 return M
