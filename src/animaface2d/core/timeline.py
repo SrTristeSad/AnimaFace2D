@@ -4,6 +4,7 @@ from bisect import bisect_right
 from animaface2d.core.errors import ProjectDataError
 from animaface2d.core.face import FacePose
 from animaface2d.core.auto_motion import MotionSettings,VoiceProfile,automatic_pose,mix_poses,LEVEL_RATE
+from animaface2d.core.direction import DirectionCue,validate_cues,apply_direction
 from animaface2d.core.clips import VoiceClip,MotionClip,RATE,MAX_CLIPS
 from animaface2d.core.viseme import LipTrack, VisemeSegment
 
@@ -38,6 +39,7 @@ class Timeline:
     has_lips: bool = True
     clips: tuple[VoiceClip,...] = ()
     motion_clips: tuple[MotionClip,...] = ()
+    direction: tuple[DirectionCue,...] = ()
 
     def __post_init__(self):
         if (not isinstance(self.layer_id, str) or not isinstance(self.lip, LipTrack)
@@ -61,6 +63,7 @@ class Timeline:
             last=clip.end
         if any(not isinstance(c,MotionClip) or c.end>self.lip.duration+1e-9 for c in self.motion_clips):
             raise ProjectDataError("Clipe de movimento fora da timeline.")
+        validate_cues(self.direction,self.lip.duration)
         for keys in (self.expressions, self.movements):
             if not isinstance(keys, tuple) or len(keys) > 10801:
                 raise ProjectDataError("Trilha inválida.")
@@ -89,7 +92,8 @@ class Timeline:
         if self.needs_v6 and self.motion.mode!="listen" and self.intensity>0 and self.lip.viseme_at(time)!="REST":
             values["mouth_open"]=min(1.,lip.mouth_open*(1+.2*exp.mouth_open+.2*mov.mouth_open))
         manual=FacePose(**values)
-        return mix_poses(manual,automatic_pose(self.voice,self.motion,time))
+        base=mix_poses(manual,automatic_pose(self.voice,self.motion,time))
+        return apply_direction(base,self.direction,time,self.lip,self.voice,self.motion.mode,self.has_lips)
 
     @property
     def needs_v6(self):
@@ -98,8 +102,12 @@ class Timeline:
     @property
     def needs_v7(self): return bool(self.clips or self.motion_clips)
 
+    @property
+    def needs_v8(self): return bool(self.direction)
+
     def to_dict(self):
         data=asdict(self)
+        if not self.needs_v8:data.pop("direction")
         if not self.needs_v7:
             data.pop("clips");data.pop("motion_clips")
         if not self.needs_v6:
@@ -112,6 +120,6 @@ class Timeline:
             lip = LipTrack(data["lip"]["duration"], tuple(VisemeSegment(**s) for s in data["lip"]["segments"]))
             tracks = {name:tuple(PoseKey(k["time"],FacePose(**k["pose"])) for k in data.get(name,[]))
                       for name in ("expressions","movements")}
-            return cls(data["layer_id"],lip,data["audio_sha256"],data.get("fps",30),data.get("intensity",1.),**tracks, motion=MotionSettings(**data.get("motion",{})), voice=VoiceProfile(tuple(data.get("voice",{}).get("levels",[]))), has_lips=data.get("has_lips",True), clips=tuple(VoiceClip(**c) for c in data.get("clips",[])), motion_clips=tuple(MotionClip(**c) for c in data.get("motion_clips",[])))
+            return cls(data["layer_id"],lip,data["audio_sha256"],data.get("fps",30),data.get("intensity",1.),**tracks, motion=MotionSettings(**data.get("motion",{})), voice=VoiceProfile(tuple(data.get("voice",{}).get("levels",[]))), has_lips=data.get("has_lips",True), clips=tuple(VoiceClip(**c) for c in data.get("clips",[])), motion_clips=tuple(MotionClip(**c) for c in data.get("motion_clips",[])), direction=tuple(DirectionCue(**c) for c in data.get("direction",[])))
         except (TypeError, ValueError, KeyError, AttributeError) as exc:
             raise ProjectDataError("Dados da timeline inválidos.") from exc

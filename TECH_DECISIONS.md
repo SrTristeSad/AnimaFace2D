@@ -1,5 +1,9 @@
 # Decisões técnicas
 
+## 23/12/2026 — TD — Direção Facial
+Trilha explícita, não destrutiva, sem dependências novas. Marcações ordenadas e sem sobreposição (512, máximo 180 s), com tag, intervalo, intensidade, fade, texto associado e origem do tempo. Reconhecimento local reutiliza a saída do Vosk, exclui tags do vocabulário, associa palavras pela ordem e deixa trechos não reconhecidos pendentes; estimar exige opt-in e nunca substitui intervalos reconhecidos. A trilha soma expressões e gestos via FacePose e protege abertura, arredondamento e largura labial durante fala/coarticulação; não altera áudio nem visemas. Escutar protege mandíbula; Apenas Lip-sync desativa movimento automático padrão mas permite direção explícita. Remapeamento de marcações associadas aos clipes, preservação dos intervalos nas lacunas e rejeição de conflitos. Formato v8 quando necessário. Não há classificação emocional, serviço externo ou cópia de interface.
+
+
 ## 23/12/2026 — TD — banco de voz v7 e exportação local
 Clipes de voz guardam posição, origem e comprimento inteiros a 48 kHz; banco PCM 16-bit estéreo (mono duplicado, resample de outras taxas). Arquivo ZIP mantém único audio/voice.wav como banco autenticado por SHA-256; mix em memória produzido com silêncio entre clipes, sem sobreposição. Original v5/v6 não é convertido até primeira operação de voz. Divisão/recorte/duplicação não sobrescrevem dados fonte; undo/redo preserva versões anteriores; recortar só reduz intervalo, restaurar com undo. As correções de visemas acompanham edição da região, chaves independentes não são deslocadas. Limite 180 s tanto fonte acumulada quanto timeline (fontes removidas permanecem no banco); 256 clipes por tipo. Clipes de movimento são parametrizados a partir da biblioteca existente.
 

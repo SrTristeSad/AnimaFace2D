@@ -6,6 +6,7 @@ from math import ceil,gcd,isfinite
 import wave
 import numpy as np
 from scipy.signal import resample_poly
+from animaface2d.core.direction import clip_cues,sorted_cues
 from animaface2d.core.clips import VoiceClip,RATE,MAX_FRAMES,MAX_CLIPS
 from animaface2d.core.errors import ProjectDataError
 from animaface2d.core.viseme import LipTrack,VisemeSegment
@@ -63,7 +64,7 @@ def _legacy(timeline,raw):
     if timeline.clips:return timeline.clips,source
     return (VoiceClip("Voz original",0,0,len(source)//4),),source
 
-def _assemble(t,bank,mapping):
+def _assemble(t,bank,mapping,new_direction=()):
     """Cada entrada mapeia um intervalo antigo (ou importado) para um clipe novo.
     As chaves de expressão/movimento são independentes e continuam no tempo absoluto.
     """
@@ -71,7 +72,17 @@ def _assemble(t,bank,mapping):
     clips=tuple(x[0] for x in mapping)
     if not clips:raise ProjectDataError("Use Limpar para remover o último clipe de voz.")
     if len(clips)>MAX_CLIPS or len(bank)//4>MAX_FRAMES:raise ProjectDataError("Limite de banco ou de clipes excedido (180 s / 256).")
-    duration_frames=max(clips[-1].end,ceil(max([0.,*(k.time for k in t.expressions+t.movements),*(c.end for c in t.motion_clips)])*RATE))
+    # Preserva marcações nas lacunas, e remapeia as que pertenciam a trechos de voz.
+    old_regions=t.clips or (VoiceClip("Voz original",0,0,max(1,round(t.lip.duration*RATE))),)
+    cues=[];position=0.
+    for old in old_regions:
+        if old.start/RATE>position:cues.extend(clip_cues(t.direction,position,old.start/RATE,position))
+        position=old.end/RATE
+    if position<t.lip.duration:cues.extend(clip_cues(t.direction,position,t.lip.duration,position))
+    for clip,track,old_start in mapping:
+        local=t.direction if track is t.lip else new_direction
+        cues.extend(clip_cues(local,old_start,old_start+clip.frames/RATE,clip.start/RATE))
+    duration_frames=max(clips[-1].end,ceil(max([0.,*(k.time for k in t.expressions+t.movements),*(c.end for c in t.motion_clips),*(c.end for c in cues)])*RATE-1e-8))
     duration=duration_frames/RATE
     last=0;segments=[]
     for c,track,old_start in mapping:
@@ -89,18 +100,24 @@ def _assemble(t,bank,mapping):
         last=c.end
     if duration_frames>last:segments.append(VisemeSegment(last/RATE,duration,"SIL","REST"))
     raw=wav_bytes(bank)
-    candidate=replace(t,clips=clips,lip=LipTrack(duration,tuple(segments)),audio_sha256=sha256(raw).hexdigest(),voice=type(t.voice)())
+    # Evita uma nova transição artificial em uma simples divisão do mesmo clipe.
+    joined=[]
+    for cue in sorted(cues,key=lambda c:c.start):
+        if joined and abs(joined[-1].end-cue.start)<1e-9 and replace(joined[-1],start=cue.start,end=cue.end)==cue:
+            joined[-1]=replace(joined[-1],end=cue.end)
+        else:joined.append(cue)
+    candidate=replace(t,clips=clips,lip=LipTrack(duration,tuple(segments)),audio_sha256=sha256(raw).hexdigest(),voice=type(t.voice)(),direction=sorted_cues(joined,duration))
     samples,d=read_pcm(mixed_wav(candidate,raw))
     return replace(candidate,voice=voice_profile(samples,d)),raw
 
-def add_voice(t,raw,new_track,new_raw,name,start=None,new_has_lips=True):
+def add_voice(t,raw,new_track,new_raw,name,start=None,new_has_lips=True,new_direction=()):
     clips,bank=_legacy(t,raw);added=canonical_pcm(new_raw)
     if abs(len(added)//4/RATE-new_track.duration)>1/RATE:raise ProjectDataError("Áudio e visemas divergentes.")
     if start is not None and (type(start) not in (int,float) or not isfinite(start) or not 0<=start<=180):raise ProjectDataError("Posição inválida.")
     pos=max(c.end for c in clips) if start is None else round(start*RATE)
     clip=VoiceClip(name[:200] or "Voz",pos,len(bank)//4,len(added)//4)
     base=replace(t,has_lips=t.has_lips or new_has_lips)
-    return _assemble(base,bank+added,[(c,t.lip,c.start/RATE) for c in clips]+[(clip,new_track,0.)])
+    return _assemble(base,bank+added,[(c,t.lip,c.start/RATE) for c in clips]+[(clip,replace(new_track),0.)],new_direction)
 
 def edit_voice(t,raw,index,operation,*,position=None,trim_start=0.,trim_end=None):
     clips,bank=_legacy(t,raw)

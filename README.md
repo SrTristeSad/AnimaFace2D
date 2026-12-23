@@ -6,7 +6,7 @@ Referência funcional: CrazyTalk 8 (Reallusion), apenas no recorte 2D. O projeto
 
 ## Estado
 
-**Recuperação + primeiro núcleo facial (23/12/2026).** O programa preserva o editor de imagens, corrige falhas de recorte/salvamento, permite editar máscara manual e configurar pontos faciais, com malha e prévia real da deformação 2D. Agora há composição virtual e bancada de lip-sync para WAV PCM com reconhecimento fonético local opcional. Ainda faltam integração na timeline, gravação, exportação e validação PT-BR. Não está pronto para venda. Consulte `DEVELOPMENT_STATUS.md` e `AUDIT_2026-12-23.md`.
+**Recuperação + primeiro núcleo facial (23/12/2026).** O programa preserva o editor de imagens, corrige falhas de recorte/salvamento, permite editar máscara manual e configurar pontos faciais, com malha e prévia real da deformação 2D. Agora há composição virtual e bancada de lip-sync para WAV PCM com reconhecimento fonético local opcional. Timeline, gravação, PT-BR experimental, movimentos, clipes, Direção Facial e exportação local estão implementados; a homologação em Windows e com fala natural continua pendente. Não está pronto para venda. Consulte `DEVELOPMENT_STATUS.md` e `AUDIT_2026-12-23.md`.
 
 ### Como testar os recursos novos
 1. Importe uma foto frontal ou desenho com Ctrl+I.
@@ -14,7 +14,7 @@ Referência funcional: CrazyTalk 8 (Reallusion), apenas no recorte 2D. O projeto
 3. Projeto > Configurar rosto (Ctrl+Shift+F): arraste cada guia aos detalhes do rosto (não há reconhecimento automático). Teste os controles na prévia de deformação e salve a configuração.
 4. Salve o projeto e reabra; os pontos e máscara persistem. As poses de teste não são uma animação gravada.
 5. No fitting, clique em Olhos e boca virtuais para ativar componentes, configurar cores e tamanhos. Teste olhar, mandíbula e formas labiais.
-6. Para reconhecimento fonético, instale `pip install -e ".[lipsync]"`. Abra Testar lip-sync, importe WAV PCM (até 180 s), corrija visemas na tabela e teste a prévia. O modelo é EN-US. A trilha ainda é temporária.
+6. Para reconhecimento fonético, instale `pip install -e ".[lipsync]"`. Abra Testar lip-sync, importe WAV PCM (até 180 s), corrija visemas na tabela e teste a prévia. O modelo padrão desse extra é EN-US; use a opção PT-BR descrita abaixo. A trilha pode ser aplicada à timeline.
 7. Ctrl+Z/Ctrl+Shift+Z desfaz/refaz a configuração/máscara aplicada.
 
 A prévia facial usa 512 px, fitting 768 px; os dados são normalizados na origem e o render do motor suporta resolução original com os ajustes existentes. Fotos/cartoon exigem ajuste manual; os componentes virtuais são vetoriais e não fotorealistas.
@@ -80,3 +80,11 @@ Na importação de voz, escolha Falar, Escutar (sem modelo fonético) ou Apenas 
 Na timeline, **Voz / gravar…** acrescenta o próximo WAV ao personagem da timeline. **Clipes de voz…** (ou duplo clique na voz) move, divide no cursor, duplica, recorta ou remove. A voz é exclusiva por instante, sem sobreposição, e o banco PCM estéreo 48 kHz mantém os dados originais recortados; limite fonte/timeline 180 s. A biblioteca insere movimento independente (ou chaves) e **Clipes de movimento…** edita posição/duração/intensidade. Modo de comportamento é global. Formato .af2d v7 quando há clipes.
 
 **Arquivo → Exportar PNG / sequência / MP4…**: selecione o personagem/camada ativa, formato, dimensões, FPS e fundo. PNG usa o tempo do cursor, sequência cria pasta nova com frame_000001.png etc., MP4 requer FFmpeg local com libx264/AAC no PATH ou ANIMAFACE_FFMPEG. MP4 não suporta fundo transparente; dimensões pares. Todos usam máscara, malha e ajustes existentes e preservam a proporção no canvas. Sem outro personagem na mesma saída. Exporte MP4 offline; nenhum binário FFmpeg incluído.
+
+
+### Direção Facial
+- Com voz na timeline, arraste um intervalo na faixa **Direção facial** ou clique **Direção Facial…**; escolha atuação, intensidade e fade em segundos. Duplo clique na marcação para editar/remover.
+- Na importação ou **Reanalisar voz**, abra **Roteiro…** e escreva, por exemplo, `[feliz:0.8] Olá! [triste] Preciso partir.` Em PT-BR com modelo local, as marcações seguem os tempos das palavras reconhecidas. Os colchetes não entram no reconhecimento. Para risadas/suspiros ou tempos exatos, use `[risada:0.8@2.0-3.0~0.15]` (início-fim, fade opcional).
+- Na timeline, o botão **Roteiro…** edita a lista das marcações com tempos explícitos. Não reconhece novamente a voz; para isso, use Reanalisar. O texto associado a cada marca aplicada é salvo, não o roteiro original completo nem as marcações não alinhadas. Estimativa proporcional é opcional e identificada; revise a duração.
+- Treze atuações: neutro, feliz, triste, raiva, medo, surpresa, nojo, risada, suspiro, sussurro, grito, sarcasmo e chorando. São poses/gestos originais, não síntese de voz nem alteração do áudio. A direção preserva abertura, arredondamento e largura labial durante articulação/coarticulação. Em Escutar não abre a mandíbula; no modo Apenas Lip-sync, marcações explícitas continuam atuando como edição manual.
+- Marcações sem sobreposição, até 512, movem-se com os trechos dos clipes de voz; marcações em lacunas permanecem no tempo absoluto. Se uma edição causar conflito, ajuste os intervalos. A prévia e a exportação usam a mesma pose. Formato v8 somente quando houver marcações, leitura v1–v7 preservada.

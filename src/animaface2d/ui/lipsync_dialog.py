@@ -7,35 +7,41 @@ from animaface2d.ui.recorder import MicrophoneRecorder
 from PySide6.QtCore import Qt,QThread,Signal,Slot,QUrl,QTimer
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QFileDialog,
-    QLineEdit,QSlider,QTableWidget,QTableWidgetItem,QComboBox,QProgressBar,QHeaderView,QDialogButtonBox)
+    QLineEdit,QCheckBox,QInputDialog,QSlider,QTableWidget,QTableWidgetItem,QComboBox,QProgressBar,QHeaderView,QDialogButtonBox)
 from animaface2d.core.viseme import SHAPES,LipTrack
 from animaface2d.core.errors import ProjectError
 from animaface2d.io.lipsync import read_pcm,analyze_samples,MAX_WAV_BYTES
 from animaface2d.io.voice_profile import voice_profile
 from animaface2d.core.auto_motion import MODES,MotionSettings,VoiceProfile,automatic_pose,mix_poses
 from animaface2d.core.face import FacePose
+from animaface2d.core.direction import parse_script,cues_from_script,apply_direction
 from animaface2d.core.viseme import VisemeSegment
 from animaface2d.ui.stage import StageView,qimage_from_pil
 
 class AnalysisThread(QThread):
     result=Signal(object)
     failed=Signal(str)
-    def __init__(self,path,parent=None,language="en-us",model=None,transcript="",mode="talk"):
-        super().__init__(parent);self.path=path;self.language=language;self.model=model;self.transcript=transcript;self.mode=mode
+    def __init__(self,path,parent=None,language="en-us",model=None,transcript="",mode="talk",estimate=False):
+        super().__init__(parent);self.path=path;self.language=language;self.model=model;self.transcript=transcript;self.mode=mode;self.estimate=estimate
     def run(self):
         try:
             samples,duration=read_pcm(self.path)
             profile=voice_profile(samples,duration)
             has_lips=self.mode!="listen"
-            track=analyze_samples(samples,duration,self.language,self.model,self.transcript) if has_lips else LipTrack(duration,(VisemeSegment(0.,duration,"SIL","REST"),))
-            self.result.emit((track,profile,has_lips))
+            plain,marks=parse_script(self.transcript);recognized=[]
+            track=analyze_samples(samples,duration,self.language,self.model,plain,recognized) if has_lips else LipTrack(duration,(VisemeSegment(0.,duration,"SIL","REST"),))
+            if not has_lips and marks and self.language=="pt-br" and self.model and any(m.explicit is None for m in marks):
+                from animaface2d.io.portuguese import recognize_words
+                recognized=recognize_words(samples,self.model,plain)
+            cues,warnings=cues_from_script(self.transcript,duration,recognized,self.estimate)
+            self.result.emit((track,profile,has_lips,cues,warnings,bool(marks)))
         except Exception as exc:self.failed.emit(str(exc))
 
 class LipSyncDialog(QDialog):
     def __init__(self,controller,rig,source,error_log,parent=None):
         super().__init__(parent)
         self.controller,self.rig,self.source,self.error_log=controller,rig,source,error_log
-        self.track=None;self.profile=VoiceProfile();self.has_lips=True;self.worker=None;self.audio_path=None;self.audio_label="Voz";self._temp=TemporaryDirectory(prefix="af2d-voice-");self.recorder=MicrophoneRecorder(self);self.recorder.failed.connect(self._record_failed);self.recorder.finished.connect(self._recorded);self._last_position=-1
+        self._script_dirty=False;self.track=None;self.direction=();self.direction_warnings=();self.has_script_marks=False;self.profile=VoiceProfile();self.has_lips=True;self.worker=None;self.audio_path=None;self.audio_label="Voz";self._temp=TemporaryDirectory(prefix="af2d-voice-");self.recorder=MicrophoneRecorder(self);self.recorder.failed.connect(self._record_failed);self.recorder.finished.connect(self._recorded);self._last_position=-1
         self.setWindowTitle("Sincronização labial — análise local")
         self.resize(900,700)
         layout=QVBoxLayout(self)
@@ -49,8 +55,11 @@ class LipSyncDialog(QDialog):
         self.mode=QComboBox()
         for name,label in MODES.items():self.mode.addItem(label,name)
         self.mode.currentIndexChanged.connect(self._mode_changed);modes.addWidget(self.mode)
-        self.transcript=QLineEdit();self.transcript.setPlaceholderText("Roteiro PT-BR opcional (vocabulário guiado; não força palavras)");self.transcript.setMaxLength(8000);modes.addWidget(self.transcript,1)
+        self.transcript=QLineEdit();self.transcript.setPlaceholderText("Roteiro: [feliz] Olá! [triste] Adeus.");self.transcript.setMaxLength(16000);modes.addWidget(self.transcript,1)
+        self.script_btn=QPushButton("Roteiro…");self.script_btn.clicked.connect(self._edit_script);modes.addWidget(self.script_btn)
         self.retry=QPushButton("Reanalisar");self.retry.setEnabled(False);self.retry.clicked.connect(self._retry);modes.addWidget(self.retry)
+        self.estimate=QCheckBox("Estimar tempos das marcações sem palavras reconhecidas");layout.addWidget(self.estimate)
+        self.direction_info=QLabel("");self.direction_info.setWordWrap(True);layout.addWidget(self.direction_info)
         row=QHBoxLayout();layout.addLayout(row)
         self.load=QPushButton("Importar e analisar WAV…");self.load.clicked.connect(self._choose);row.addWidget(self.load)
         self.record=QPushButton("Gravar microfone");self.record.clicked.connect(self._record);row.addWidget(self.record)
@@ -66,14 +75,23 @@ class LipSyncDialog(QDialog):
         self.timer=QTimer(self);self.timer.setInterval(33);self.timer.timeout.connect(self._tick);self.timer.start()
         close=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);close.rejected.connect(self.reject);close.accepted.connect(self.accept)
         self.apply=close.button(QDialogButtonBox.StandardButton.Ok);self.apply.setText("Usar na timeline");self.apply.setEnabled(False);layout.addWidget(close)
+        self.transcript.textChanged.connect(self._script_changed);self.estimate.toggled.connect(self._script_changed)
     def showEvent(self,event):
         super().showEvent(event);self.stage.fit_to_view()
     def _model(self):
         path=QFileDialog.getExistingDirectory(self,"Pasta do modelo Vosk português",self.model)
         if path:self.model=path;self.model_status.setText(path)
+    def _edit_script(self):
+        script,ok=QInputDialog.getMultiLineText(self,"Roteiro — Direção Facial","Ex.: [feliz:0.8] Olá. [risada@2.0-3.0] (tempos em segundos)",self.transcript.text())
+        if ok:
+            self.transcript.setText(script)
+            self.direction_info.setText("Clique em Reanalisar para aplicar o roteiro.")
+    def _script_changed(self,*_):
+        if self.track:
+            self._script_dirty=True;self.apply.setEnabled(False);self.direction_info.setText("Roteiro alterado — clique em Reanalisar.")
     def _mode_changed(self):
         if self.track:
-            self.apply.setEnabled(self.has_lips or self.mode.currentData()=="listen")
+            self.apply.setEnabled(not self._script_dirty and (self.has_lips or self.mode.currentData()=="listen"))
             self._draw(self.seek.value())
     def _retry(self):
         if self.audio_path:self.analyze(self.audio_path)
@@ -84,7 +102,7 @@ class LipSyncDialog(QDialog):
         except ProjectError as exc:self._record_failed(str(exc));return
         self.record.setText("Parar gravação");self.load.setEnabled(False);self.retry.setEnabled(False);self.play.setEnabled(False);self.apply.setEnabled(False);self.status.setText("Gravando… máximo 180 s")
     def _record_failed(self,message):
-        self.record.setText("Gravar microfone");self.load.setEnabled(True);self.retry.setEnabled(bool(self.audio_path));self.apply.setEnabled(self.track is not None);self.play.setEnabled(self.track is not None);self._failed(message)
+        self.record.setText("Gravar microfone");self.load.setEnabled(True);self.retry.setEnabled(bool(self.audio_path));self.apply.setEnabled(self.track is not None and not self._script_dirty);self.play.setEnabled(self.track is not None);self._failed(message)
     def _recorded(self,path):
         self.record.setText("Gravar microfone");self.analyze(path)
     def _choose(self):
@@ -100,21 +118,23 @@ class LipSyncDialog(QDialog):
             local=Path(self._temp.name)/"analysis.wav";local.write_bytes(raw);path=str(local)
         except (OSError,ProjectError) as exc:self._record_failed(str(exc));return
         self.audio_path=path
-        self.track=None;self.table.setRowCount(0);self.play.setEnabled(False);self.seek.setEnabled(False)
+        self.track=None;self.direction=();self.direction_warnings=();self.has_script_marks=False;self.direction_info.clear();self.table.setRowCount(0);self.play.setEnabled(False);self.seek.setEnabled(False)
         self.load.setEnabled(False);self.record.setEnabled(False);self.retry.setEnabled(False);self.mode.setEnabled(False);self.apply.setEnabled(False);self.progress.show();self.status.setText("Analisando fonemas localmente…")
+        self._script_dirty=False;self.transcript.setEnabled(False);self.estimate.setEnabled(False);self.script_btn.setEnabled(False)
         self._pending_path=path
-        self.worker=AnalysisThread(path,self,self.language.currentData(),self.model,self.transcript.text(),self.mode.currentData());self.worker.result.connect(self._analysis_result)
+        self.worker=AnalysisThread(path,self,self.language.currentData(),self.model,self.transcript.text(),self.mode.currentData(),self.estimate.isChecked());self.worker.result.connect(self._analysis_result)
         self.worker.failed.connect(self._failed);self.worker.finished.connect(self._finished);self.worker.start()
     @Slot(object)
     def _analysis_result(self,result):
-        track,self.profile,self.has_lips=result
+        track,self.profile,self.has_lips,self.direction,self.direction_warnings,self.has_script_marks=result
+        self.direction_info.setText(f"{len(self.direction)} marcações faciais" + (" — "+"; ".join(self.direction_warnings[:5]) if self.direction_warnings else ""))
         self._ready(self._pending_path,track)
     def _finished(self):
-        self.progress.hide();self.load.setEnabled(True);self.record.setEnabled(True);self.mode.setEnabled(True);self.retry.setEnabled(bool(self.audio_path))
+        self.transcript.setEnabled(True);self.estimate.setEnabled(True);self.script_btn.setEnabled(True);self.progress.hide();self.load.setEnabled(True);self.record.setEnabled(True);self.mode.setEnabled(True);self.retry.setEnabled(bool(self.audio_path))
     def _failed(self,message):
         error=ProjectError(message);self.error_log.record("lip sync",error);self.status.setText(message)
     def _ready(self,path,track):
-        self.track=track;self.audio_path=path;self.apply.setEnabled(self.has_lips or self.mode.currentData()=="listen");self.player.setSource(QUrl.fromLocalFile(path))
+        self.track=track;self.audio_path=path;self.apply.setEnabled(not self._script_dirty and (self.has_lips or self.mode.currentData()=="listen"));self.player.setSource(QUrl.fromLocalFile(path))
         self.seek.setRange(0,round(track.duration*1000));self.seek.setEnabled(True);self.play.setEnabled(True)
         self._last_position=-1;self.table.setRowCount(len(track.segments))
         for i,s in enumerate(track.segments):
@@ -145,12 +165,13 @@ class LipSyncDialog(QDialog):
             mode=self.mode.currentData()
             lip=self.track.pose_at(value/1000) if mode!="listen" and self.has_lips else FacePose()
             pose=mix_poses(lip,automatic_pose(self.profile,MotionSettings(mode=mode),value/1000))
+            pose=apply_direction(pose,self.direction,value/1000,self.track,self.profile,mode,self.has_lips)
             image=self.controller.preview_face(self.source,self.rig,pose)
             self.stage.replace_image(qimage_from_pil(image))
             self.status.setText(f"{value/1000:.2f} / {self.track.duration:.2f} s — {len(self.track.segments)} segmentos" + (" • reanalise para falar" if not self.has_lips and mode!="listen" else ""))
         except ProjectError as exc:self._failed(str(exc))
     def accept(self):
-        if self.track and self.audio_path and (self.has_lips or self.mode.currentData()=="listen") and not self.recorder.active and not (self.worker and self.worker.isRunning()):
+        if self.track and not self._script_dirty and self.audio_path and (self.has_lips or self.mode.currentData()=="listen") and not self.recorder.active and not (self.worker and self.worker.isRunning()):
             self.player.stop();self.player.setSource(QUrl());self.timer.stop();super().accept()
     def reject(self):
         if self.worker and self.worker.isRunning():

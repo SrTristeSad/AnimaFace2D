@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 23/12/2026 — Direção Facial
+- Trilha própria de atuações temporizadas, editor de intervalos e roteiro com tags em português, aliases em inglês, intensidade e fade.
+- Alinhamento por palavras reconhecidas localmente (PT-BR); tempos explícitos e estimativa proporcional opcional, avisos para palavras omitidas. Não classifica emoção automaticamente.
+- Treze presets 2D; movimento determinístico, proteção dos três parâmetros labiais, mesma pose no preview/exportação. Áudio e visemas permanecem intactos.
+- Formato v8, undo/redo e remapeamento de marcações nas operações de clipes. Sem novas dependências. Roteiro reconstituído por marcações aplicadas, não transcrição completa.
+
+
 ## 23/12/2026 — Clipes independentes e exportação local
 - Voz: anexar múltiplos WAV, mover, duplicar, dividir, recortar e remover por diálogo; banco de áudio PCM estéreo 48 kHz/16 bits e montagem com pausas, sem sobreposição. Visemas acompanham os intervalos; chaves de outras trilhas continuam no tempo absoluto.
 - Clipes de movimento independentes da biblioteca, com posição, duração, intensidade, duplicação e remoção; chaves antigas preservadas.

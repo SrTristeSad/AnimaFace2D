@@ -193,9 +193,10 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-002 | Malha deformável com coordenadas UV, pesos e triangulação restrita | Prompt-mestre seção 12 | Parcial (Delaunay não restrita, UV implícita, âncoras, deformação afim; sem restrição anatômica) |
 | RQ-003 | Máscaras com pincel, borracha, suavidade e opacidade | Prompt-mestre seção 17 | Parcial (pincel, restauração, opacidade; suavidade pendente) |
 | RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Testado (7 expressões originais, mistura, intensidades, prévia do rig e chaves; realismo não homologado) |
-| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v7 quando clipes; v1–v6 preservados) |
+| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v8 quando Direção Facial, v7 quando clipes; v1–v7 preservados) |
 | RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig e timeline) |
 | RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Parcial (quadro e escolhas temporais determinísticas; sem garantia de identidade binária de codecs entre máquinas) |
+| RQ-DF | Direção Facial por marcações manuais e roteiro | Solicitação de 23/12/2026 (recurso adicional aprovado; não atribuído ao CT8) | Testado (13 atuações, tempos alinhados/estimados/manuais, preservação labial, prévia e exportação; fala natural e Windows pendentes) |
 
 ## Resumo quantitativo
 

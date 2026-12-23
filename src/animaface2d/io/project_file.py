@@ -33,7 +33,7 @@ from animaface2d.core.errors import ProjectDataError, ProjectError
 from animaface2d.core.project import Project
 
 FORMAT_NAME = "af2d"
-FORMAT_VERSION = 7
+FORMAT_VERSION = 8
 AUDIO_NAME = "audio/voice.wav"
 MAX_AUDIO_BYTES = 96 * 1024 * 1024
 FILE_EXTENSION = ".af2d"
@@ -93,7 +93,7 @@ def save_project(
     target = Path(path)
     manifest = {
         "format": FORMAT_NAME,
-        "format_version": 7 if project.timeline and project.timeline.needs_v7 else 6 if project.timeline and project.timeline.needs_v6 else 5 if project.timeline else 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
+        "format_version": 8 if project.timeline and project.timeline.needs_v8 else 7 if project.timeline and project.timeline.needs_v7 else 6 if project.timeline and project.timeline.needs_v6 else 5 if project.timeline else 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
         "app": "AnimaFace2D",
         "app_version": __version__,
     }
@@ -153,6 +153,8 @@ def load_project_bundle(path: str | os.PathLike[str]) -> ProjectBundle:
             if manifest["format_version"] < 4 and any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers):
                 raise ProjectFileError("Aparência facial exige formato 4.")
             if project.timeline:
+                if project.timeline.needs_v8 and manifest["format_version"] < 8:
+                    raise ProjectFileError("Direção facial exige formato 8.")
                 if project.timeline.needs_v7 and manifest["format_version"] < 7:
                     raise ProjectFileError("Clipes exigem formato 7.")
                 if project.timeline.needs_v6 and manifest["format_version"] < 6:

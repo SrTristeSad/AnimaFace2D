@@ -101,7 +101,7 @@ def recognize_words(samples,model_path,transcript=""):
     words.extend(json.loads(recognizer.FinalResult()).get("result",[]))
     return words
 
-def analyze_portuguese(samples,duration,model_path,transcript=""):
+def analyze_portuguese(samples,duration,model_path,transcript="",recognized_words=None):
     if not model_path or not ((Path(model_path)/"am").is_dir() or (Path(model_path)/"final.mdl").is_file()):
         raise ProjectDataError("Selecione a pasta local do modelo Vosk português (contendo am/ ou final.mdl).")
     try:
@@ -118,6 +118,7 @@ def analyze_portuguese(samples,duration,model_path,transcript=""):
         EspeakWrapper.set_library(str(espeakng_loader.get_library_path()))
         backend = EspeakBackend("pt-br", with_stress=False, language_switch="remove-flags")
         words=recognize_words(samples,model_path,transcript)
+        if recognized_words is not None:recognized_words.extend(words)
         if not any(w["word"]!="[unk]" for w in words):
             raise ProjectDataError("Nenhuma palavra reconhecida em português. Verifique áudio/modelo; não foram inventados fonemas.")
         ipa = backend.phonemize([w["word"] for w in words],separator=Separator(phone="|",word=" "),strip=True)

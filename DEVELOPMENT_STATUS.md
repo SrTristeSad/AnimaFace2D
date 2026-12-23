@@ -1,5 +1,9 @@
 # Estado do desenvolvimento
 
+## 23/12/2026 — Direção Facial
+Implementada trilha específica, edição de intervalos, roteiro com tags, 13 atuações, sincronização pelos tempos reconhecidos PT-BR e alternativa explícita/estimada. Composição usa FacePose e preserva parâmetros labiais durante fala. Exportação e preview compartilham a pose. Formato v8 e histórico preservam as marcações; v1–v7 continuam legíveis. Testes automatizados em Linux/Qt offscreen, com amostra sintetizada PT-BR e FFmpeg reais; sem homologação artística, fala natural, Windows ou microfone físico. Não altera o áudio, não detecta emoções por voz e não sintetiza risadas. Roteiro persistido por marcações aplicadas, não texto integral. Demais pendências comerciais não mudam.
+
+
 ## 23/12/2026 — Timeline de clipes e exportação
 Clipes de voz e movimento independentes, edição por diálogo e histórico undo/redo; banco PCM compartilhado e mix de reprodução/exportação. Formato v7. PNG, sequência PNG e MP4 foram executados; FFprobe verificou codecs, quadros e duração; áudio do MP4 decodificado e verificado em clipes separados por silêncio. Exportação usa personagem ativo, resolução configurável até 4096 e FPS 1–60. Pendentes: composição multicamada, drag de clipes/velocidade, mais formatos, salvamento automático/recuperação/gestão dos recursos, testes em Windows e fala natural, instalador. Não é homologação comercial.
 
@@ -149,7 +153,7 @@ Total: **174**, aprovados: **174**, reprovados: **0**.
 
 Derivadas de `FEATURE_PARITY.md`.
 
-Total de recursos registrados: **119** (FP-001 a FP-151), mais **7** requisitos sem correspondência no CT8 (RQ-001 a RQ-007). Aplicáveis ao 2D: **110** com aplicabilidade "Sim"; **1** indefinido (FP-101, MOV para Mac).
+Total de recursos registrados: **119** (FP-001 a FP-151), mais **8** requisitos adicionais (RQ-001 a RQ-007 e RQ-DF). Aplicáveis ao 2D: **110** com aplicabilidade "Sim"; **1** indefinido (FP-101, MOV para Mac).
 
 | Estado de documentação | Quantidade |
 |---|---|

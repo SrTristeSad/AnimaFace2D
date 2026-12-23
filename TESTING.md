@@ -1,5 +1,13 @@
 # Testes
 
+## Execução — Direção Facial — 23/12/2026
+- Baseline: 589 aprovados. Execução final: **616 aprovados**, zero falhas/ignorados, um aviso externo de depreciação anyio, 21,75 s. Linux x86_64, Python 3.12, Qt offscreen; Vosk PT-BR, WAV sintético e FFmpeg/ffprobe locais habilitados. 27 casos novos.
+- Validação de tags, intensidade/fade, tempos explícitos, palavras omitidas, alinhamento parcial e estimativa opt-in; rejeição de sintaxe/intervalos inválidos. As 13 atuações mantiveram os três parâmetros labiais em 41 instantes de cada um dos três modos sobre os segmentos AI/MBP do teste; reação de risada em repouso e intensidade verificadas.
+- Vosk real: roteiro marcado da amostra PT-BR sintetizada de 4,1445 s produziu três marcações com origem alinhada e ordem correta. Não é validação de fala natural; tempos intrapalavra e qualidade visual continuam aproximados.
+- Qt: criação/remoção de marcação, roteiro explícito, pintura e gesto de seleção de intervalo; persistência v8, undo/redo, movimento/divisão/recorte/duplicação/remoção e anexação de voz, conflito rejeitado; imagem RGBA com composição virtual apresentou alteração real no quadro exportado. MP4 com direção facial: 21 quadros a 12 FPS em 64×64, duração de áudio e vídeo com diferença inferior a um quadro, PCM de origem idêntico ao da montagem sem direção. Testes anteriores de PNG/sequência/MP4 e silêncio passaram.
+- Windows 10/11, microfone físico, validação de fala natural e variedade de personagens, estabilidade prolongada e desempenho integral não executados nesta etapa. Nenhum WAV, modelo ou arquivo de teste gerado publicado.
+
+
 ## Execução — clipes e exportação PNG/MP4 — 23/12/2026
 - Baseline 579 casos. Primeira integração 578 aprovados/1 falha arquitetural: render/exportação importava engine dentro de io/. Corrigido movendo a orquestração para app/exporter.py, sem alterar o teste.
 - Execução final **589 aprovados**, 0 falhas, 1 aviso externo anyio, 20,91 s. Linux x86_64, Python 3.12, Qt offscreen, modelos de PT-BR anteriores habilitados; 10 casos novos.

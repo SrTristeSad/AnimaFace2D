@@ -46,12 +46,12 @@ def analyze_wav(path, language="en-us", model_path=None, transcript=""):
     samples,duration=read_pcm(path)
     return analyze_samples(samples,duration,language,model_path,transcript)
 
-def analyze_samples(samples,duration,language="en-us",model_path=None,transcript=""):
+def analyze_samples(samples,duration,language="en-us",model_path=None,transcript="",recognized_words=None):
     if float(np.max(np.abs(samples)))<.003:
         return LipTrack(duration,(VisemeSegment(0.,duration,"SIL","REST"),))
     if language == "pt-br":
         from animaface2d.io.portuguese import analyze_portuguese
-        return analyze_portuguese(samples,duration,model_path,transcript)
+        return analyze_portuguese(samples,duration,model_path,transcript,recognized_words)
     if language != "en-us":
         raise ProjectDataError("Idioma de reconhecimento inválido.")
     try:

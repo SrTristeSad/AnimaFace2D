@@ -257,5 +257,5 @@ class SetTimeline(Command):
     def is_noop(self): return self.before == self.after
     @property
     def memory_bytes(self):
-        return sum(len(state[1] or b"") + (256 * len(state[0].lip.segments) + 512 * (len(state[0].expressions)+len(state[0].movements)) + 32 * len(state[0].voice.levels) if state[0] else 0)
+        return sum(len(state[1] or b"") + (256 * len(state[0].lip.segments) + 512 * (len(state[0].expressions)+len(state[0].movements)) + 32 * len(state[0].voice.levels) + sum(256+len(c.text)*4 for c in state[0].direction) if state[0] else 0)
                    for state in (self.before,self.after))
