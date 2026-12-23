@@ -1,5 +1,12 @@
 # Testes
 
+## Execução — PT-BR, microfone, timeline — 23/12/2026
+- Baseline 545 aprovados. Primeira integração: 544 aprovados, 1 falha por expectativa de versão máxima 4 (atualizada para 5, teste de gravação v4 mantido).
+- Suite com 7 testes novos: 552 aprovados, 1 aviso externo anyio, 16,20 s (execução final), Qt offscreen Linux; inclui reconhecimento PT-BR real (variáveis ANIMAFACE_TEST_PT_MODEL e ANIMAFACE_TEST_PT_WAV), persistência v5, integridade, undo/redo, interpolação, correção/edição de chaves, forma de onda, WAV PCM e ausência explícita de dispositivo.
+- Modelo vosk-model-small-pt-0.3: fala sintética eSpeak NG de 4,14 s (“Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho.”): 8 segmentos, reconheceu apenas parte da frase. O teste comprova execução real, não precisão de fala natural. Sem homologação de fonemas ou alinhamento intrapalavra.
+- Inspeção visual Qt offscreen 1280×720 com WAV real, waveform e cursor; Qt/FFmpeg identificou PCM 22050 Hz, duração 4,14 s. Detectados 0 dispositivos de entrada e 0 de saída. Portanto não há evidência de gravação física nem reprodução audível; teste de captura sem dispositivo e gravação PCM em arquivo foi executado. Windows 10/11 e teste prolongado permanecem pendentes.
+- Não medido nesta etapa: RAM/CPU da timeline, sessões prolongadas, sincronismo em dispositivo físico.
+
 ## Composição e lip-sync — 23/12/2026
 - Baseline de recuperação 528 testes. Etapa composição + primeiros testes: 537 aprovados; após coarticulação e pálpebra: 544 aprovados. Execução final com análise assíncrona: 545 aprovados, 1 aviso externo de depreciação, 13,11 s.
 - Testes novos: estilos inválidos, persistência v4, movimento independente de íris/alfa, boca/dentes, pálpebra, edição Qt, decodificação WAV/estéreo/resample, silêncio, rejeição WAV inválido, continuidade de fronteira, fonemas reais usando PocketSphinx e fala EN-US sintetizada por FFmpeg/libflite. Frase “hello my name is Alex”, duração 1,61 s, 16 segmentos incluindo repouso, CH, L, EH, M, AY, N, EY, Z, AE, K, S.

@@ -36,10 +36,15 @@ def read_pcm(path):
     if rate!=16000:mono=resample_poly(mono,16000//g,rate//g)
     return np.clip(mono,-1,1),n/rate
 
-def analyze_wav(path):
+def analyze_wav(path, language="en-us", model_path=None):
     samples,duration=read_pcm(path)
     if float(np.max(np.abs(samples)))<.003:
         return LipTrack(duration,(VisemeSegment(0.,duration,"SIL","REST"),))
+    if language == "pt-br":
+        from animaface2d.io.portuguese import analyze_portuguese
+        return analyze_portuguese(samples,duration,model_path)
+    if language != "en-us":
+        raise ProjectDataError("Idioma de reconhecimento inválido.")
     try:
         from pocketsphinx import Decoder,get_model_path
     except ImportError as exc:

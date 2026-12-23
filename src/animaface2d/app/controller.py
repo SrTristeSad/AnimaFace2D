@@ -127,7 +127,7 @@ class ProjectController:
         source = Path(path)
         if source.stat().st_size > MAX_ASSET_BYTES:
             raise InvalidImageError("A imagem é grande demais para este projeto.")
-        if len(self._project.assets) + 3 > project_file.MAX_ARCHIVE_ENTRIES:
+        if len(self._project.assets) + 3 + bool(self._project.timeline) > project_file.MAX_ARCHIVE_ENTRIES:
             raise InvalidImageError("O projeto atingiu o limite de recursos.")
         remaining = project_file.MAX_TOTAL_ASSET_BYTES - sum(map(len, self._asset_data.values()))
         if source.stat().st_size > remaining:
@@ -184,8 +184,20 @@ class ProjectController:
         source = self.render_source(layer.id)
         return apply_mask(source, layer.mask) if layer.mask else source
 
+    def set_timeline(self, timeline, audio):
+        from animaface2d.app.commands import SetTimeline
+        candidate = replace(self._project, timeline=timeline, audio_wav=audio)
+        if audio is not self._project.audio_wav or not timeline or not self._project.timeline or timeline.audio_sha256 != self._project.timeline.audio_sha256 or timeline.layer_id != self._project.timeline.layer_id or timeline.lip.duration != self._project.timeline.lip.duration:
+            project_file._validate_audio(candidate)
+        self._history.execute(SetTimeline(self, (self._project.timeline,self._project.audio_wav), (timeline,audio)))
+
+    def _set_timeline(self, state):
+        self._project.timeline, self._project.audio_wav = state
+
     def set_face_rig(self, layer_id: str, rig: FaceRig | None) -> None:
         layer = self._project.layers[self._layer_index(layer_id)]
+        if rig is None and self._project.timeline and self._project.timeline.layer_id == layer_id:
+            raise ProjectError("Remova a timeline antes de remover a configuração facial.")
         if rig is not None:
             self.face_mesh(rig)  # validate triangulation before committing
         self._history.execute(SetFaceRig(self, layer_id, layer.face_rig, rig))
@@ -233,6 +245,8 @@ class ProjectController:
 
     def remove_layer(self, layer_id: str) -> None:
         """Remove a camada e, se ninguém mais a usar, a imagem dela. Desfazível."""
+        if self._project.timeline and self._project.timeline.layer_id == layer_id:
+            raise ProjectError("Remova a timeline antes de remover seu personagem.")
         index = self._layer_index(layer_id)
         layer = self._project.layers[index]
         shared = any(other.asset_id == layer.asset_id for other in self._project.layers if other.id != layer.id)

@@ -1,5 +1,9 @@
 # Estado do desenvolvimento
 
+## 23/12/2026 — PT-BR, microfone e timeline (incremento)
+Implementadas as primeiras trilhas não destrutivas com um personagem e uma voz WAV por projeto, persistência v5, edição das chaves e prévia. PT-BR roda localmente com modelo selecionado; teste de áudio sintético reconheceu apenas parte da frase. Gravação PCM implementada, mas nenhum microfone físico foi homologado. Faltam alinhamento fonético por áudio, validação com fala natural, modos Falar/Escutar e movimentos automáticos, múltiplos clipes, exportação e Windows. A dependência fonemizadora GPL é opcional para desenvolvimento: revisar antes de empacotar comercialmente.
+
+
 ## Continuação de 23/12/2026 — composição e primeiros visemas
 A composição facial básica está operacional: olhos e boca virtuais ativáveis separadamente, cores individuais da íris, esclera/pupila, tamanhos, olhar horizontal/vertical por olho, pálpebras com máscara e fechamento, cavidade oral e dentes/língua configuráveis. As formas vetoriais originais são recortadas pelos pontos deformados, não por substituição de sprites preexistentes. O rig novo salva aparência em formato v4; v1–v3 continuam legíveis.
 

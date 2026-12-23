@@ -43,6 +43,14 @@ class MainWindow(QMainWindow):
         self._build_panel()
         self._build_layers_dock()
         self._build_menus()
+        from animaface2d.ui.timeline_dock import TimelinePanel
+        self._timeline = TimelinePanel(self)
+        self._timeline_dock = QDockWidget("Timeline", self)
+        self._timeline_dock.setWidget(self._timeline)
+        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._timeline_dock)
+        self.setCorner(Qt.Corner.BottomLeftCorner,Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.setCorner(Qt.Corner.BottomRightCorner,Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.menuBar().actions()[-1].menu().addAction(self._timeline_dock.toggleViewAction())
         self._refresh(stage_changed=True)
 
     # --- construção -------------------------------------------------------
@@ -200,6 +208,7 @@ class MainWindow(QMainWindow):
         self.act_face.setEnabled(active is not None)
         self.act_mask.setEnabled(active is not None)
         self._panel.set_adjustments(active.adjustments if active else ImageAdjustments())
+        if hasattr(self,"_timeline"): self._timeline.refresh()
         self._rename_layer_button.setEnabled(active is not None)
         self._remove_layer_button.setEnabled(active is not None)
 
@@ -485,6 +494,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._confirm_discard():
+            self._timeline.shutdown()
             event.accept()
         else:
             event.ignore()

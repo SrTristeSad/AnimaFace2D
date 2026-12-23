@@ -1,34 +1,44 @@
 """Bancada de lip-sync: WAV, reconhecimento assíncrono, edição e prévia sincronizada."""
 from dataclasses import replace
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from animaface2d.ui.recorder import MicrophoneRecorder
 from PySide6.QtCore import Qt,QThread,Signal,Slot,QUrl,QTimer
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QFileDialog,
     QSlider,QTableWidget,QTableWidgetItem,QComboBox,QProgressBar,QHeaderView,QDialogButtonBox)
 from animaface2d.core.viseme import SHAPES,LipTrack
 from animaface2d.core.errors import ProjectError
-from animaface2d.io.lipsync import analyze_wav
+from animaface2d.io.lipsync import analyze_wav,MAX_WAV_BYTES
 from animaface2d.ui.stage import StageView,qimage_from_pil
 
 class AnalysisThread(QThread):
     result=Signal(object)
     failed=Signal(str)
-    def __init__(self,path,parent=None):
-        super().__init__(parent);self.path=path
+    def __init__(self,path,parent=None,language="en-us",model=None):
+        super().__init__(parent);self.path=path;self.language=language;self.model=model
     def run(self):
-        try:self.result.emit(analyze_wav(self.path))
+        try:self.result.emit(analyze_wav(self.path,self.language,self.model))
         except Exception as exc:self.failed.emit(str(exc))
 
 class LipSyncDialog(QDialog):
     def __init__(self,controller,rig,source,error_log,parent=None):
         super().__init__(parent)
         self.controller,self.rig,self.source,self.error_log=controller,rig,source,error_log
-        self.track=None;self.worker=None;self._last_position=-1
+        self.track=None;self.worker=None;self.audio_path=None;self._temp=TemporaryDirectory(prefix="af2d-voice-");self.recorder=MicrophoneRecorder(self);self.recorder.failed.connect(self._record_failed);self.recorder.finished.connect(self._recorded);self._last_position=-1
         self.setWindowTitle("Sincronização labial — análise local")
         self.resize(900,700)
         layout=QVBoxLayout(self)
-        layout.addWidget(QLabel("WAV PCM • modelo fonético EN-US • português ainda não validado. Edição de teste, não salva na timeline."))
+        layout.addWidget(QLabel("Português: palavras reconhecidas localmente; tempos de fonemas estimados e editáveis."))
+        langrow=QHBoxLayout();layout.addLayout(langrow)
+        self.language=QComboBox();self.language.addItem("Português (Brasil)","pt-br");self.language.addItem("Inglês (EUA)","en-us");langrow.addWidget(self.language)
+        self.model=os.environ.get("ANIMAFACE_PT_MODEL","")
+        model=QPushButton("Selecionar modelo PT-BR…");model.clicked.connect(self._model);langrow.addWidget(model)
+        self.model_status=QLabel(self.model or "Modelo local não selecionado");langrow.addWidget(self.model_status,1)
         row=QHBoxLayout();layout.addLayout(row)
         self.load=QPushButton("Importar e analisar WAV…");self.load.clicked.connect(self._choose);row.addWidget(self.load)
+        self.record=QPushButton("Gravar microfone");self.record.clicked.connect(self._record);row.addWidget(self.record)
         self.play=QPushButton("Reproduzir / pausar");self.play.clicked.connect(self._play);self.play.setEnabled(False);row.addWidget(self.play)
         self.progress=QProgressBar();self.progress.setRange(0,0);self.progress.hide();row.addWidget(self.progress)
         self.stage=StageView();self.stage.set_image(qimage_from_pil(source));layout.addWidget(self.stage,2)
@@ -39,28 +49,48 @@ class LipSyncDialog(QDialog):
         self.player=QMediaPlayer(self);self.audio=QAudioOutput(self);self.player.setAudioOutput(self.audio)
         self.player.errorOccurred.connect(lambda _,msg:self.status.setText("Áudio: "+msg))
         self.timer=QTimer(self);self.timer.setInterval(33);self.timer.timeout.connect(self._tick);self.timer.start()
-        close=QDialogButtonBox(QDialogButtonBox.StandardButton.Close);close.rejected.connect(self.reject);layout.addWidget(close)
+        close=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);close.rejected.connect(self.reject);close.accepted.connect(self.accept)
+        self.apply=close.button(QDialogButtonBox.StandardButton.Ok);self.apply.setText("Usar na timeline");self.apply.setEnabled(False);layout.addWidget(close)
     def showEvent(self,event):
         super().showEvent(event);self.stage.fit_to_view()
+    def _model(self):
+        path=QFileDialog.getExistingDirectory(self,"Pasta do modelo Vosk português",self.model)
+        if path:self.model=path;self.model_status.setText(path)
+    def _record(self):
+        if self.recorder.active:self.recorder.stop();return
+        self.player.stop()
+        try:self.recorder.start(Path(self._temp.name)/"recording.wav")
+        except ProjectError as exc:self._record_failed(str(exc));return
+        self.record.setText("Parar gravação");self.load.setEnabled(False);self.play.setEnabled(False);self.apply.setEnabled(False);self.status.setText("Gravando… máximo 180 s")
+    def _record_failed(self,message):
+        self.record.setText("Gravar microfone");self.load.setEnabled(True);self.apply.setEnabled(self.track is not None);self.play.setEnabled(self.track is not None);self._failed(message)
+    def _recorded(self,path):
+        self.record.setText("Gravar microfone");self.analyze(path)
     def _choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Abrir áudio WAV","","WAV (*.wav)")
         if path:self.analyze(path)
     def analyze(self,path):
         if self.worker and self.worker.isRunning():return
-        self.player.stop();self.track=None;self.table.setRowCount(0);self.play.setEnabled(False);self.seek.setEnabled(False)
-        self.load.setEnabled(False);self.progress.show();self.status.setText("Analisando fonemas localmente…")
+        self.player.stop();self.player.setSource(QUrl())
+        try:
+            with open(path,"rb") as handle: raw=handle.read(MAX_WAV_BYTES+1)
+            if len(raw)>MAX_WAV_BYTES:raise ProjectError("WAV excede 96 MB.")
+            local=Path(self._temp.name)/"analysis.wav";local.write_bytes(raw);path=str(local)
+        except (OSError,ProjectError) as exc:self._record_failed(str(exc));return
+        self.track=None;self.table.setRowCount(0);self.play.setEnabled(False);self.seek.setEnabled(False)
+        self.load.setEnabled(False);self.record.setEnabled(False);self.apply.setEnabled(False);self.progress.show();self.status.setText("Analisando fonemas localmente…")
         self._pending_path=path
-        self.worker=AnalysisThread(path,self);self.worker.result.connect(self._analysis_result)
+        self.worker=AnalysisThread(path,self,self.language.currentData(),self.model);self.worker.result.connect(self._analysis_result)
         self.worker.failed.connect(self._failed);self.worker.finished.connect(self._finished);self.worker.start()
     @Slot(object)
     def _analysis_result(self,track):
         self._ready(self._pending_path,track)
     def _finished(self):
-        self.progress.hide();self.load.setEnabled(True)
+        self.progress.hide();self.load.setEnabled(True);self.record.setEnabled(True)
     def _failed(self,message):
         error=ProjectError(message);self.error_log.record("lip sync",error);self.status.setText(message)
     def _ready(self,path,track):
-        self.track=track;self.player.setSource(QUrl.fromLocalFile(path))
+        self.track=track;self.audio_path=path;self.apply.setEnabled(True);self.player.setSource(QUrl.fromLocalFile(path))
         self.seek.setRange(0,round(track.duration*1000));self.seek.setEnabled(True);self.play.setEnabled(True)
         self._last_position=-1;self.table.setRowCount(len(track.segments))
         for i,s in enumerate(track.segments):
@@ -92,10 +122,13 @@ class LipSyncDialog(QDialog):
             self.stage.replace_image(qimage_from_pil(image))
             self.status.setText(f"{value/1000:.2f} / {self.track.duration:.2f} s — {len(self.track.segments)} segmentos")
         except ProjectError as exc:self._failed(str(exc))
+    def accept(self):
+        if self.track and self.audio_path and not self.recorder.active and not (self.worker and self.worker.isRunning()):
+            self.player.stop();self.player.setSource(QUrl());self.timer.stop();super().accept()
     def reject(self):
         if self.worker and self.worker.isRunning():
             self.status.setText("Aguarde a conclusão da análise.");return
-        self.player.stop();self.timer.stop();super().reject()
+        self.recorder.cancel();self.player.stop();self.player.setSource(QUrl());self.timer.stop();super().reject()
     def closeEvent(self,event):
         if self.worker and self.worker.isRunning():event.ignore();return
-        self.player.stop();self.timer.stop();super().closeEvent(event)
+        self.recorder.cancel();self.player.stop();self.timer.stop();super().closeEvent(event)

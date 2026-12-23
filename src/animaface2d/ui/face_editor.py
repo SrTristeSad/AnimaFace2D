@@ -173,6 +173,7 @@ class FaceEditorDialog(QDialog):
     def _lip_sync(self):
         from animaface2d.ui.lipsync_dialog import LipSyncDialog
         dlg=LipSyncDialog(self.controller,self.rig,self.preview_source,self.error_log,self)
+        dlg.apply.hide()  # bancada do ajuste de rig; timeline fica na janela principal
         dlg.exec()
 
     def _appearance(self):

@@ -1,5 +1,13 @@
 # Histórico de mudanças
 
+## 23/12/2026 — PT-BR, gravação e timeline inicial
+- Reconhecimento offline PT-BR via Vosk com pronúncia IPA e tempos intrapalavra estimados; EN-US preservado.
+- Captura PCM através de QAudioSource; gravação de até 180 s; mensagens de erro e cancelamento.
+- Timeline inferior com forma de onda, visemas editáveis, divisão e duração de segmentos, chaves de expressão/movimento, interpolação, intensidade, zoom, FPS, seek e reprodução.
+- Projeto v5 incorpora WAV (SHA-256) e timeline, com undo/redo. v1–v4 continuam legíveis; gravação v2–v4 preservada sem timeline.
+- Não homologado: fala natural PT-BR, microfone e saída de áudio no Windows, clipes múltiplos/independentes e exportação.
+
+
 ## 23/12/2026 — composição facial e bancada de lip-sync
 - Composição 2D original de íris, pupila, esclera, pálpebras, cavidade oral, dentes/língua, recortados pela malha deformada; componentes opcionais para preservar a imagem original.
 - Ajuste de cores/tamanhos; olhar independente; arredondamento/alargamento labial; aparência persistente v4.

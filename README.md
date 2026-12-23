@@ -66,3 +66,7 @@ Este caminho é para quem desenvolve. A distribuição para usuários finais, se
 ## Licença
 
 Ainda não definida. Um arquivo `LICENSE` será criado após a decisão do responsável pelo projeto.
+
+## Voz e timeline (desenvolvimento)
+
+Configure a face e aplique o rig. No painel inferior, use **Voz / gravar…**. Para inglês: `pip install -e .[lipsync]`. Para a opção experimental de português: `pip install -e .[portuguese]`, obtenha [vosk-model-small-pt-0.3](https://alphacephei.com/vosk/models) e extraia uma vez; escolha sua pasta no diálogo ou configure ANIMAFACE_PT_MODEL. Após a instalação, não há chamadas de rede. A fonemização é aproximada dentro das palavras; modelo leve pode omitir palavras. Revise visemas na tabela e use na timeline. Duplo clique nas trilhas de visemas/expressões/movimentos edita chaves; o painel oferece copiar/colar, zoom, FPS e intensidade. Salve o .af2d para incorporar a voz. WAV PCM até 180 s; gravação e áudio em Windows precisam de homologação. A opção de português contém dependências GPL para testes, não empacotar comercialmente sem revisão de licenças.

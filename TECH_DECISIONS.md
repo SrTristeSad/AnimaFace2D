@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## 23/12/2026 — TD — timeline v5 e reconhecimento PT-BR experimental
+Decisão técnica: guardar a voz original em audio/voice.wav e metadados de timeline em project.json; hash SHA-256, validação de tamanho/PCM/duração, gravação atômica e formato mínimo compatível. Uma timeline por projeto nesta etapa; camada alvo com rig obrigatório. Chaves em segundos, FPS configurável 1–60 e interpolação via FacePose existente.
+
+Reconhecimento PT-BR: Vosk 0.3.45 com modelo pequeno selecionado localmente, phonemizer 3.3.0 e espeakng-loader 0.2.4 como opção experimental. Tempo das palavras é observado no áudio; a divisão em fonemas é estimada. Não há fallback fictício. Não empacotar a opção GPL sem revisão da estratégia de licença. Captura via Qt QAudioSource int16, sem API externa. Player Qt fornece relógio. Limite de prévia de 512 px (não é benchmark desta versão).
+
+
 ## TD-019 — Composição vetorial 2D
 **Status:** operacional em fitting e render. Contornos próprios interpolados pelos quatro pontos de cada olho/boca, recorte por alfa e componentes rasterizados sob demanda. Olhos e boca são opt-in; pose neutra conserva a origem quando desativados. A versão 4 do projeto protege os campos de aparência contra perda por leitores antigos. Não há reconstrução 3D. A aparência ainda exige calibragem em fotos e estilos variados; pálpebras usam aproximação 2D de cor local.
 

@@ -54,17 +54,17 @@ Recursos que aparecem no prompt-mestre mas não têm correspondência no CT8 est
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-030 | Trilha Lips vinculada à trilha Voice | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
-| FP-031 | Lips Editor (aberto por duplo clique na trilha) | CT8 Animation Tracks (lips) | Sim | Confirmado | Parcial (bancada temporária de visemas editáveis) |
-| FP-032 | Criação de chaves labiais por duplo clique nas células | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
-| FP-033 | Expressiveness (intensidade do movimento labial) | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
+| FP-030 | Trilha Lips vinculada à trilha Voice | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (voz e Lips vinculados no formato v5) |
+| FP-031 | Lips Editor (aberto por duplo clique na trilha) | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (editor de visemas e duplo clique na timeline) |
+| FP-032 | Criação de chaves labiais por duplo clique nas células | CT8 Animation Tracks (lips) | Sim | Confirmado | Parcial (divisão de segmento e edição do visema existente) |
+| FP-033 | Expressiveness (intensidade do movimento labial) | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (intensidade labial 0–1 persistente) |
 | FP-034 | Visemas: B.M.P, EE, Ih, Ah, Oh, W_OO | CT8 Animation Tracks (lips) | Sim | Confirmado (lista possivelmente incompleta) | Parcial (11 formas próprias, incluindo repouso) |
 | FP-035 | Lip-sync constraint over the Auto Motion | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-036 | Arrastar e duplicar chaves labiais | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-037 | Visemas adicionais do projeto (MBP, FV, L, dentais, arredondados, repouso) | Prompt-mestre | Sim | Não confirmado | Planejado |
 | FP-038 | Texto para fala (Converting Text to Speech) como uma das quatro formas de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado (método) | Planejado |
-| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Parcial (reconhecimento local EN-US testado, PT-BR não homologado) |
-| FP-040 | Gravação pelo microfone (Sound Recorder) como forma de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
+| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Parcial (PT-BR Vosk + IPA, limites fonéticos estimados; teste de fala sintética real com palavras omitidas) |
+| FP-040 | Gravação pelo microfone (Sound Recorder) como forma de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado | Parcial (captura QAudioSource implementada; PCM e erro sem microfone testados; hardware Windows pendente) |
 | FP-041 | Importação de arquivos WAV, MP3, M4A e AIFF | CT8 Adding Voice to a Character | Sim | Confirmado | Parcial (WAV PCM; outros formatos pendentes) |
 | FP-042 | Talking Scripts (ct7Script e CTS) | CT8 Adding Voice to a Character | Sim | Confirmado (nome) | Planejado |
 | FP-043 | Após gerar a voz, escolha do modo de carregamento: Idle Motion ou Auto Motion | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
@@ -119,13 +119,13 @@ Observação sobre FP-051: as categorias "Sing", "Fun" e "Dance" estão confirma
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-090 | Trilha Voice com forma de onda | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
-| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Planejado |
-| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
+| FP-090 | Trilha Voice com forma de onda | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (envelope de onda de WAV incorporado) |
+| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Parcial (chaves interpoladas, copiar/colar/remover; clipes reutilizáveis pendentes) |
+| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (voz, visemas, expressões, movimentos; demais trilhas ausentes) |
 | FP-093 | Loop (copiar e colar) e Repeat (arrastar a borda direita) e Speed; só nas trilhas Voice e Motion Clip. Menu Function não descrito | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
-| FP-094 | Play/Pause com Espaço, Stop com vírgula, Current Frame, zoom com + e -, Actual Size (30 fps), Fit to Window e Auto Hide Playbar | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
+| FP-094 | Play/Pause com Espaço, Stop com vírgula, Current Frame, zoom com + e -, Actual Size (30 fps), Fit to Window e Auto Hide Playbar | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (play/pause, navegação por quadro, FPS, zoom, atalhos na trilha; homologação de áudio e demais modos pendentes) |
 | FP-136 | Trilhas do CT8: Collect Clip, Transform, Motion Clip, Transform Body, Head, Face, Eye, Shoulder, Voice, Lips, Lip Options, Auto Motion, Physics (só 3D) e Music. Várias são Pro | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
-| FP-137 | Chaves por duplo clique em área vazia das trilhas Transform Body, Head, Face, Eye, Shoulder e Lips (Voice não aparece na lista do CT8) | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
+| FP-137 | Chaves por duplo clique em área vazia das trilhas Transform Body, Head, Face, Eye, Shoulder e Lips (Voice não aparece na lista do CT8) | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (duplo clique em visema, expressão e movimento) |
 | FP-138 | Marcadores de intervalo de reprodução e de exportação na timeline | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
 | FP-139 | Face Key Editor (Pro), para editar chaves faciais | CT7 Introducing the Timeline | Sim | Confirmado (nome, CT7) | Planejado |
 | FP-140 | Fundo por imagem pela aba Background do Content Manager (CT7). Pode-se usar a imagem original ou outra imagem | CT7 Background Image | Sim | Confirmado (CT7) | Planejado |
@@ -192,9 +192,9 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-001 | Pontos faciais em número definido pela pesquisa, com edição manual de todos | Prompt-mestre seção 11 | Parcial (26 pontos editáveis, sem autodetecção) |
 | RQ-002 | Malha deformável com coordenadas UV, pesos e triangulação restrita | Prompt-mestre seção 12 | Parcial (Delaunay não restrita, UV implícita, âncoras, deformação afim; sem restrição anatômica) |
 | RQ-003 | Máscaras com pincel, borracha, suavidade e opacidade | Prompt-mestre seção 17 | Parcial (pincel, restauração, opacidade; suavidade pendente) |
-| RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Parcial (parâmetros combinados e smoothstep; presets e timeline pendentes) |
-| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (.af2d v3 para rig/máscara; v1 e v2 suportados) |
-| RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara/rig aplicados) |
+| RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Parcial (parâmetros combinados, smoothstep e chaves na timeline; presets pendentes) |
+| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (ZIP v5 com voz e timeline; v1–v4 legíveis) |
+| RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig e timeline) |
 | RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Decisão do projeto |
 
 ## Resumo quantitativo

@@ -42,8 +42,8 @@ def _asset(name="rosto.png", width=30, height=20, fmt="PNG"):
 
 # --- Formato v2 -----------------------------------------------------------------
 
-def test_supported_format_version_is_4():
-    assert FORMAT_VERSION == 4
+def test_supported_format_version_is_5():
+    assert FORMAT_VERSION == 5
 
 
 def test_round_trip_keeps_image_bytes_and_layers(tmp_path):

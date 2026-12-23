@@ -14,6 +14,9 @@ o destino ao final. Um erro no meio não deixa o arquivo anterior corrompido.
 from __future__ import annotations
 
 import json
+from hashlib import sha256
+from io import BytesIO
+import wave
 import os
 import re
 import tempfile
@@ -30,7 +33,9 @@ from animaface2d.core.errors import ProjectDataError, ProjectError
 from animaface2d.core.project import Project
 
 FORMAT_NAME = "af2d"
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
+AUDIO_NAME = "audio/voice.wav"
+MAX_AUDIO_BYTES = 96 * 1024 * 1024
 FILE_EXTENSION = ".af2d"
 MANIFEST_NAME = "manifest.json"
 PROJECT_NAME = "project.json"
@@ -81,13 +86,14 @@ def save_project(
     if total > MAX_TOTAL_ASSET_BYTES:
         raise ProjectFileError("O conjunto de imagens é grande demais para um único projeto.")
 
-    if len(project.assets) + 2 > MAX_ARCHIVE_ENTRIES:
+    _validate_audio(project)
+    if len(project.assets) + 2 + bool(project.timeline) > MAX_ARCHIVE_ENTRIES:
         raise ProjectFileError("O projeto tem entradas demais para salvar.")
 
     target = Path(path)
     manifest = {
         "format": FORMAT_NAME,
-        "format_version": 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
+        "format_version": 5 if project.timeline else 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
         "app": "AnimaFace2D",
         "app_version": __version__,
     }
@@ -103,6 +109,8 @@ def save_project(
         with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr(MANIFEST_NAME, manifest_json)
             archive.writestr(PROJECT_NAME, project_json)
+            if project.timeline:
+                archive.writestr(AUDIO_NAME, project.audio_wav, compress_type=zipfile.ZIP_STORED)
             for asset in project.assets:
                 # Já compactado (PNG/JPEG/WebP): guardar sem nova compactação economiza tempo.
                 archive.writestr(asset.archive_path, data[asset.id], compress_type=zipfile.ZIP_STORED)
@@ -144,6 +152,13 @@ def load_project_bundle(path: str | os.PathLike[str]) -> ProjectBundle:
                 raise ProjectFileError("Configuração facial ou máscara exige formato 3.")
             if manifest["format_version"] < 4 and any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers):
                 raise ProjectFileError("Aparência facial exige formato 4.")
+            if project.timeline:
+                if manifest["format_version"] < 5 or AUDIO_NAME not in names:
+                    raise ProjectFileError("Timeline exige áudio e formato 5.")
+                project.audio_wav = _read_limited(archive, AUDIO_NAME, MAX_AUDIO_BYTES)
+            elif AUDIO_NAME in names:
+                raise ProjectFileError("Áudio sem timeline.")
+            _validate_audio(project)
             _check_asset_entries(names, project)
             asset_data = _read_assets(archive, infos, project)
     except ProjectFileError:
@@ -188,7 +203,7 @@ def _check_name(name: str) -> None:
     )
     if unsafe:
         raise ProjectFileError(f"Caminho inválido dentro do projeto: '{name[:80]}'.")
-    if name in (MANIFEST_NAME, PROJECT_NAME) or _ASSET_ENTRY.match(name):
+    if name in (MANIFEST_NAME, PROJECT_NAME, AUDIO_NAME) or _ASSET_ENTRY.match(name):
         return
     raise ProjectFileError(f"Entrada inesperada no projeto: '{name[:80]}'.")
 
@@ -259,3 +274,22 @@ def _remove_quietly(path: Path) -> None:
         path.unlink()
     except OSError:
         pass
+
+def _validate_audio(project):
+    if not project.timeline:
+        if project.audio_wav is not None: raise ProjectFileError("Áudio sem timeline.")
+        return
+    raw = project.audio_wav
+    if not isinstance(raw, bytes) or len(raw) > MAX_AUDIO_BYTES or sha256(raw).hexdigest() != project.timeline.audio_sha256:
+        raise ProjectFileError("Áudio ausente, corrompido ou acima do limite.")
+    if not any(l.id == project.timeline.layer_id and l.face_rig for l in project.layers):
+        raise ProjectFileError("Timeline sem rosto associado.")
+    try:
+        with wave.open(BytesIO(raw), "rb") as f:
+            rate, n, channels, width = f.getframerate(), f.getnframes(), f.getnchannels(), f.getsampwidth()
+            if not 8000 <= rate <= 96000 or channels not in (1,2) or width not in (1,2,3,4) or not 0 < n <= rate*180:
+                raise ProjectFileError("Formato WAV inválido.")
+            if abs(n/rate-project.timeline.lip.duration)>1/rate or len(f.readframes(n)) != n*channels*width:
+                raise ProjectFileError("Áudio truncado ou duração divergente.")
+    except (wave.Error, EOFError, OSError) as exc:
+        raise ProjectFileError("WAV inválido.") from exc

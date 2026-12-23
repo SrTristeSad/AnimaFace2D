@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from animaface2d.core.errors import ProjectDataError
+from animaface2d.core.timeline import Timeline
 from animaface2d.core.image_asset import ImageAsset, ImageLayer
 
 MAX_NAME_LENGTH = 200
@@ -38,6 +39,9 @@ class Project:
     characters: list[dict[str, Any]] = field(default_factory=list)
     assets: list[ImageAsset] = field(default_factory=list)
     layers: list[ImageLayer] = field(default_factory=list)
+
+    timeline: Timeline | None = None
+    audio_wav: bytes | None = field(default=None, repr=False)
 
     def asset(self, asset_id: str) -> ImageAsset:
         for asset in self.assets:
@@ -85,6 +89,7 @@ class Project:
             "characters": self.characters,
             "assets": [asset.to_dict() for asset in self.assets],
             "layers": [layer.to_dict() for layer in self.layers],
+            **({"timeline": self.timeline.to_dict()} if self.timeline else {}),
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -95,6 +100,7 @@ class Project:
             "characters": self.characters,
             "assets": [asset.to_dict() for asset in self.assets],
             "layers": [layer.to_dict() for layer in self.layers],
+            **({"timeline": self.timeline.to_dict()} if self.timeline else {}),
         }
 
     @classmethod
@@ -123,6 +129,9 @@ class Project:
         for layer in layers:
             if layer.asset_id not in known_assets:
                 raise ProjectDataError("Uma camada usa uma imagem que não existe no projeto.")
+        timeline = Timeline.from_dict(data["timeline"]) if "timeline" in data else None
+        if timeline and not any(l.id == timeline.layer_id and l.face_rig for l in layers):
+            raise ProjectDataError("Timeline sem rosto associado.")
         return cls(
             name=cleaned,
             created_at=_check_timestamp(data["created_at"], "created_at"),
@@ -130,6 +139,7 @@ class Project:
             characters=characters,
             assets=assets,
             layers=layers,
+            timeline=timeline,
         )
 
 
