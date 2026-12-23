@@ -102,3 +102,5 @@ Use a barra de ferramentas para abrir, salvar, importar, configurar rosto/másca
 
 ## Instalador Windows de avaliação
 Consulte [WINDOWS_DISTRIBUTION.md](WINDOWS_DISTRIBUTION.md) e o workflow [Windows QA](.github/workflows/windows.yml). O artefato será disponibilizado na execução apenas se a build, a instalação e o smoke test passarem. Não é uma release comercial homologada. eSpeak NG e FFmpeg são executáveis externos instalados separadamente.
+
+**Build de avaliação gerada em 23/12/2026:** [ZIP do instalador Windows x64](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51246755284/artifacts/17627057974) e [execução com evidências](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51246755284). 649 testes passaram em cada Windows Server; ainda não é homologação em Windows 10/11 cliente.
