@@ -167,7 +167,7 @@ def test_preview_error_is_reported_as_project_error(tmp_path, monkeypatch):
     def out_of_memory(*args, **kwargs):
         raise MemoryError()
 
-    monkeypatch.setattr(controller_module, "render_preview", out_of_memory)
+    monkeypatch.setattr(controller_module, "finish_preview", out_of_memory)
     with pytest.raises(ProjectError, match="memória"):
         controller.render_preview(layer.id)
 

@@ -82,6 +82,10 @@ class Project:
     def touch(self) -> None:
         self.modified_at = _now_iso()
 
+    def state_key(self):
+        """Comparação do estado usando modelos imutáveis, sem serializar a timeline."""
+        return (self.name, self.characters, tuple(self.assets), tuple(self.layers), self.timeline)
+
     def content(self) -> dict[str, Any]:
         """Conteúdo que conta como alteração. Exclui os carimbos de tempo."""
         return {
@@ -148,6 +152,8 @@ def _load_list(data: dict[str, Any], key: str, loader: Any) -> list[Any]:
     raw = data.get(key, [])
     if not isinstance(raw, list):
         raise ProjectDataError(f"'{key}' deve ser uma lista.")
+    if len(raw) > (510 if key=="assets" else 2048):
+        raise ProjectDataError(f"'{key}' excede o limite de entradas.")
     return [loader(item) for item in raw]
 
 

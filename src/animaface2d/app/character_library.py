@@ -46,7 +46,7 @@ class CharacterLibrary:
             if path.is_symlink() or not path.is_file():continue
             try:
                 # Lê só metadados, nunca todas as texturas da biblioteca.
-                with zipfile.ZipFile(path) as archive:
+                with pf.open_project_zip(path) as archive:
                     pf._check_entries(archive)
                     pf._check_manifest(pf._json_from(archive,pf.MANIFEST_NAME))
                     project=Project.from_dict(pf._json_from(archive,pf.PROJECT_NAME))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
 from animaface2d.io.project_file import FILE_EXTENSION
@@ -48,4 +49,5 @@ class DialogServices:
         return text if accepted else None
 
     def show_error(self, parent: QWidget, title: str, message: str) -> None:
-        QMessageBox.critical(parent, title, message)
+        box=QMessageBox(QMessageBox.Icon.Critical,title,"",QMessageBox.StandardButton.Ok,parent)
+        box.setTextFormat(Qt.TextFormat.PlainText);box.setText(message);box.exec()

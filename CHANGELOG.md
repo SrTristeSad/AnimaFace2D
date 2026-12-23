@@ -1,5 +1,11 @@
 # Histórico de mudanças
 
+## 23/12/2026 — Interface, desempenho e revisão de segurança
+- Tema desktop escuro próprio, barra funcional, inspetor compactado/rolável, timeline compactada com contraste e pausa sem timer, centralização do palco e preservação da extensão da prévia animada.
+- Cache LRU de prévias preparadas (32 MiB/4 itens), cache decodificado de 128 MiB, estado dirty comparado sem serializar timeline, pintura limitada à área alterada e descarte de frames com mesma pose. Tabela de visemas virtual com editor sob demanda. Render de exportação não usa a prévia reduzida.
+- Endurecimento de ZIP, imagem, PCM, FFmpeg e texto de interface; detalhes em SECURITY_REVIEW_2026-12-23.md. Sem dependência ou alteração de formato; limites de metadados/arquivo passam a ser verificados antes da leitura. Validação Windows e varredura de vulnerabilidades de dependências não realizadas.
+
+
 ## 23/12/2026 — Biblioteca, recursos e recuperação
 - Biblioteca local de personagens configurados: guardar, buscar, visualizar, aplicar, renomear, excluir, importar e exportar pacotes .afchar autocontidos (origem, ajustes, máscara, rig e aparência; sem voz/timeline).
 - Gerenciamento de imagens/voz, exportação original ou WAV montado, duplicação de camada com compartilhamento de bytes, substituição de origem de dimensões idênticas e remoção reversível de imagens sem uso.

@@ -91,11 +91,14 @@ def find_ffmpeg():
     configured=os.environ.get("ANIMAFACE_FFMPEG")
     if configured:
         p=Path(configured)
-        if p.is_file():return str(p.resolve())
+        if p.is_file() and (os.name!="nt" or p.suffix.lower()==".exe"):return str(p.resolve())
         raise ExportError("ANIMAFACE_FFMPEG não aponta para um executável existente.")
     executable=shutil.which("ffmpeg")
     if not executable:raise ExportError("Instale FFmpeg local e adicione ao PATH ou configure ANIMAFACE_FFMPEG.")
-    return executable
+    p=Path(executable).resolve()
+    if os.name=="nt" and (p.suffix.lower()!=".exe" or p.parent==Path.cwd().resolve()):
+        raise ExportError("Configure o caminho completo de um FFmpeg .exe confiável.")
+    return str(p)
 
 def export_mp4(renderer,path,progress=None,ffmpeg=None):
     if not renderer.timeline:raise ExportError("Configure uma timeline para exportar vídeo.")
@@ -104,6 +107,7 @@ def export_mp4(renderer,path,progress=None,ffmpeg=None):
     if settings.transparent:raise ExportError("MP4 não mantém transparência; escolha fundo sólido.")
     target=_target(path);total=renderer.frame_count;seconds=total/settings.fps
     executable=ffmpeg or find_ffmpeg()
+    if os.name=="nt" and Path(executable).suffix.lower()!=".exe":raise ExportError("Use um executável FFmpeg .exe confiável.")
     with TemporaryDirectory(dir=target.parent,prefix=".af2d-export-") as folder:
         folder=Path(folder);voice=folder/"audio.wav";voice.write_bytes(renderer.wav())
         tmp=folder/"video.mp4";log=folder/"ffmpeg.log"
@@ -111,7 +115,7 @@ def export_mp4(renderer,path,progress=None,ffmpeg=None):
         # quadro e cortado apenas na fronteira final; sem -shortest.
         args=[executable,"-nostdin","-hide_banner","-loglevel","error","-y",
               "-f","rawvideo","-pixel_format","rgb24","-video_size",f"{settings.width}x{settings.height}",
-              "-framerate",str(settings.fps),"-i","pipe:0","-i",str(voice),"-map","0:v:0","-map","1:a:0",
+              "-framerate",str(settings.fps),"-protocol_whitelist","pipe","-i","pipe:0","-protocol_whitelist","file","-f","wav","-i",str(voice),"-map","0:v:0","-map","1:a:0",
               "-c:v","libx264","-preset","fast","-crf","18","-pix_fmt","yuv420p",
               "-c:a","aac","-b:a","192k","-ar","48000","-af","apad","-t",f"{seconds:.9f}",
               "-movflags","+faststart",str(tmp)]
@@ -133,7 +137,8 @@ def export_mp4(renderer,path,progress=None,ffmpeg=None):
                     except OSError:pass
                 if isinstance(exc,ExportCancelled):raise
                 stderr.flush()
-                detail=log.read_bytes()[-2048:].decode("utf-8","replace").strip()
+                with log.open("rb") as handle:
+                    handle.seek(max(0,log.stat().st_size-2048));detail=handle.read(2048).decode("utf-8","replace").strip()
                 raise ExportError(f"Erro ao exportar MP4: {detail or exc}") from exc
             finally:
                 if process and process.poll() is None:process.kill();process.wait()

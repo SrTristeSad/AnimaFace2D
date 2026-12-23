@@ -17,7 +17,7 @@ EMPTY_HINT = "Nenhuma imagem no projeto.\nUse Arquivo > Importar imagem (Ctrl+I)
 
 def qimage_from_pil(image: Image.Image) -> QImage:
     """Copia a imagem para um QImage próprio. Não depende do buffer do Pillow depois."""
-    rgba = image.convert("RGBA")
+    rgba = image if image.mode=="RGBA" else image.convert("RGBA")
     data = rgba.tobytes("raw", "RGBA")
     qimage = QImage(data, rgba.width, rgba.height, rgba.width * 4, QImage.Format.Format_RGBA8888)
     return qimage.copy()
@@ -37,6 +37,7 @@ class StageView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._image: QImage | None = None
+        self._display_size=None
         self._zoom = 1.0
         self._origin = QPointF(0.0, 0.0)  # canto superior esquerdo da imagem, em coordenadas do widget
         self._drag_from: QPointF | None = None
@@ -68,22 +69,23 @@ class StageView(QWidget):
     def set_image(self, image: QImage | None) -> None:
         """Troca a imagem exibida e ajusta à janela. Use `replace_image` para manter a vista atual."""
         self._image = image
+        self._display_size=image.size() if image is not None else None
         self.fit_to_view()
 
-    def replace_image(self, image: QImage | None) -> None:
+    def replace_image(self, image: QImage | None, preserve_extent: bool = False) -> None:
         """Troca a imagem mantendo zoom e posição. Usado quando um ajuste muda a imagem."""
         if self._image is None and image is not None:
-            self._image = image
-            self.fit_to_view()
+            self.set_image(image)
             return
         self._image = image
+        if not preserve_extent or self._display_size is None:self._display_size=image.size() if image is not None else None
         self.update()
 
     def fit_to_view(self) -> None:
         if self._image is None:
             self.update()
             return
-        width, height = self._image.width(), self._image.height()
+        width, height = self._display_size.width(), self._display_size.height()
         if width == 0 or height == 0:
             return
         fit = min(self.width() / width, self.height() / height)
@@ -105,6 +107,7 @@ class StageView(QWidget):
         """Mostra a imagem original para escolher a área. `initial` é (x, y, largura, altura) em pixels."""
         had_image = self._image is not None
         self._image = source
+        self._display_size=source.size()
         self._crop_mode = True
         self._crop_rect = QRectF(*initial) if initial else None
         self._crop_anchor = None
@@ -143,8 +146,8 @@ class StageView(QWidget):
     def _centre(self) -> None:
         if self._image is None:
             return
-        shown_w = self._image.width() * self._zoom
-        shown_h = self._image.height() * self._zoom
+        shown_w = self._display_size.width() * self._zoom
+        shown_h = self._display_size.height() * self._zoom
         self._origin = QPointF((self.width() - shown_w) / 2, (self.height() - shown_h) / 2)
         self.update()
 
@@ -166,6 +169,13 @@ class StageView(QWidget):
                        max(0.0, min(float(self._image.height()), y)))
 
     # --- eventos ------------------------------------------------------------
+
+    def resizeEvent(self,event):
+        if self._image is not None:
+            old=event.oldSize();new=event.size()
+            if not old.isValid():self.fit_to_view()
+            else:self._origin+=QPointF((new.width()-old.width())/2,(new.height()-old.height())/2)
+        super().resizeEvent(event)
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         if self._image is None:
@@ -213,7 +223,7 @@ class StageView(QWidget):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#2b2b2b"))
+        painter.fillRect(self.rect(), QColor("#181c22"))
         if self._image is None:
             painter.setPen(QColor("#bdbdbd"))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, EMPTY_HINT)
@@ -222,8 +232,8 @@ class StageView(QWidget):
         target = QRectF(
             self._origin.x(),
             self._origin.y(),
-            self._image.width() * self._zoom,
-            self._image.height() * self._zoom,
+            self._display_size.width() * self._zoom,
+            self._display_size.height() * self._zoom,
         )
         painter.fillRect(target, self._checker)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self._zoom < 1.0)

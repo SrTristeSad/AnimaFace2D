@@ -1,5 +1,6 @@
 """Editor de marcações da direção facial, com intervalo e roteiro explícito."""
 from dataclasses import replace
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QFormLayout,QComboBox,QDoubleSpinBox,
     QPushButton,QDialogButtonBox,QPlainTextEdit,QLabel,QCheckBox,QMessageBox)
 from animaface2d.core.direction import (PRESETS,LABELS,DirectionCue,sorted_cues,
@@ -25,8 +26,8 @@ class DirectionDialog(QDialog):
         form.addRow("Início (s)",self.start);form.addRow("Fim (s)",self.end)
         self.strength=QDoubleSpinBox();self.strength.setRange(0,1);self.strength.setSingleStep(.1);form.addRow("Intensidade",self.strength)
         self.fade=QDoubleSpinBox();self.fade.setRange(0,2);self.fade.setSingleStep(.05);form.addRow("Transição (s)",self.fade)
-        self.note=QLabel("");self.note.setWordWrap(True);form.addRow(self.note)
-        self.error=QLabel("");self.error.setWordWrap(True);form.addRow(self.error)
+        self.note=QLabel("");self.note.setTextFormat(Qt.TextFormat.PlainText);self.note.setWordWrap(True);form.addRow(self.note)
+        self.error=QLabel("");self.error.setTextFormat(Qt.TextFormat.PlainText);self.error.setWordWrap(True);form.addRow(self.error)
         self.remove=QPushButton("Remover marcação selecionada");self.remove.clicked.connect(self.delete);form.addRow(self.remove)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(self.save);buttons.rejected.connect(self.reject);form.addRow(buttons)
         self.choice.currentIndexChanged.connect(self.select)
@@ -60,7 +61,7 @@ class DirectionScriptDialog(QDialog):
         help.setWordWrap(True);form.addRow(help)
         self.editor=QPlainTextEdit(script_from_cues(self.cues));form.addRow(self.editor)
         self.estimate=QCheckBox("Estimar tempos proporcionalmente às palavras (sem reconhecimento)");form.addRow(self.estimate)
-        self.error=QLabel("");self.error.setWordWrap(True);form.addRow(self.error)
+        self.error=QLabel("");self.error.setTextFormat(Qt.TextFormat.PlainText);self.error.setWordWrap(True);form.addRow(self.error)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(self.save);buttons.rejected.connect(self.reject);form.addRow(buttons)
     def save(self):
         try:

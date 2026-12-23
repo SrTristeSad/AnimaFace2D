@@ -20,6 +20,8 @@ import wave
 import os
 import re
 import tempfile
+import struct
+from contextlib import contextmanager
 import zipfile
 import zlib
 from collections.abc import Mapping
@@ -44,6 +46,8 @@ ASSETS_PREFIX = "assets/"
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 512
 MAX_TOTAL_ASSET_BYTES = 512 * 1024 * 1024
+MAX_CENTRAL_BYTES = 1024 * 1024
+MAX_CONTAINER_BYTES = MAX_TOTAL_ASSET_BYTES + MAX_AUDIO_BYTES + 2*MAX_JSON_BYTES + 4*1024*1024
 
 _ASSET_ENTRY = re.compile(r"^assets/[0-9a-f]{32}\.(png|jpg|bmp|webp)$")
 _ENCRYPTED_FLAG = 0x1
@@ -73,6 +77,8 @@ def save_project(
     asset_data: Mapping[str, bytes] | None = None,
 ) -> None:
     """Grava o projeto. Toda imagem do projeto precisa ter seus bytes em `asset_data`."""
+    if len(project.layers)>2048:
+        raise ProjectFileError("O projeto excede o limite de 2048 camadas.")
     data = dict(asset_data or {})
     missing = [asset.id for asset in project.assets if asset.id not in data]
     if missing:
@@ -129,15 +135,36 @@ def save_project(
 
 # --- leitura ------------------------------------------------------------------------
 
+@contextmanager
+def open_project_zip(path):
+    """Verifica o diretório central antes de ZipFile alocar suas entradas.
+    O escritor af2d nunca precisa de ZIP64 nem de arquivos multi-volume.
+    """
+    with Path(path).open("rb") as handle:
+        size=os.fstat(handle.fileno()).st_size
+        if size>MAX_CONTAINER_BYTES:raise ProjectFileError("Arquivo acima do limite de tamanho do projeto.")
+        tail_size=min(size,65557)
+        handle.seek(size-tail_size);tail=handle.read(tail_size)
+        pos=tail.rfind(b"PK\x05\x06")
+        if pos<0 or len(tail)-pos<22:raise ProjectFileError("O arquivo não é um projeto AnimaFace2D válido.")
+        _,disk,central_disk,disk_count,count,central_size,offset,comment=struct.unpack_from("<4s4H2IH",tail,pos)
+        if count>MAX_ARCHIVE_ENTRIES or disk_count>MAX_ARCHIVE_ENTRIES:
+            raise ProjectFileError("O projeto tem entradas demais e foi recusado.")
+        if (disk or central_disk or disk_count!=count or central_size>MAX_CENTRAL_BYTES
+                or offset+central_size!=size-tail_size+pos or pos+22+comment!=len(tail)):
+            raise ProjectFileError("Diretório ZIP inválido ou acima do limite.")
+        handle.seek(0)
+        with zipfile.ZipFile(handle) as archive:
+            yield archive
+
+
 def load_project_bundle(path: str | os.PathLike[str]) -> ProjectBundle:
     source = Path(path)
     if not source.is_file():
         raise ProjectFileError(f"Arquivo não encontrado: {source.name}")
-    if not zipfile.is_zipfile(source):
-        raise ProjectFileError("O arquivo não é um projeto AnimaFace2D válido.")
 
     try:
-        with zipfile.ZipFile(source) as archive:
+        with open_project_zip(source) as archive:
             infos = _check_entries(archive)
             names = {info.filename for info in infos}
             for required in (MANIFEST_NAME, PROJECT_NAME):
@@ -195,6 +222,8 @@ def _check_entries(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         if info.flag_bits & _ENCRYPTED_FLAG:
             raise ProjectFileError("Este projeto está protegido por senha e não pode ser aberto.")
         _check_name(name)
+        if info.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED):
+            raise ProjectFileError("Método de compactação não suportado.")
     return infos
 
 
@@ -299,7 +328,12 @@ def _validate_audio(project):
                 raise ProjectFileError("Formato WAV inválido.")
             if project.timeline.clips and (rate != 48000 or channels!=2 or width!=2 or any(c.source+c.frames>n for c in project.timeline.clips)):
                 raise ProjectFileError("Banco de clipes inválido.")
-            if (not project.timeline.clips and abs(n/rate-project.timeline.lip.duration)>1/rate) or len(f.readframes(n)) != n*channels*width:
+            if not project.timeline.clips and abs(n/rate-project.timeline.lip.duration)>1/rate:
                 raise ProjectFileError("Áudio truncado ou duração divergente.")
+            remaining=n
+            while remaining:
+                count=min(remaining,65536)
+                if len(f.readframes(count))!=count*channels*width:raise ProjectFileError("Áudio truncado ou duração divergente.")
+                remaining-=count
     except (wave.Error, EOFError, OSError) as exc:
         raise ProjectFileError("WAV inválido.") from exc

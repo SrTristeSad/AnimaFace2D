@@ -10,8 +10,8 @@ from collections.abc import Callable, Hashable
 
 from PIL import Image
 
-# Proposta (ver TECH_DECISIONS.md, TD-013): 256 MB de imagens decodificadas, cerca de 64 MP em RGBA.
-DEFAULT_LIMIT_BYTES = 256 * 1024 * 1024
+# Proposta (ver TECH_DECISIONS.md, TD-013): 128 MiB de imagens decodificadas (cache de prévias separado).
+DEFAULT_LIMIT_BYTES = 128 * 1024 * 1024
 _RGBA_BYTES_PER_PIXEL = 4
 
 
@@ -20,10 +20,11 @@ def _size(image: Image.Image) -> int:
 
 
 class DecodeCache:
-    def __init__(self, limit_bytes: int = DEFAULT_LIMIT_BYTES) -> None:
+    def __init__(self, limit_bytes: int = DEFAULT_LIMIT_BYTES, max_items: int | None = None) -> None:
         if limit_bytes < 0:
             raise ValueError("O limite do cache não pode ser negativo.")
         self._limit = limit_bytes
+        self._max_items = max_items
         self._items: OrderedDict[Hashable, Image.Image] = OrderedDict()
         self._bytes = 0
 
@@ -64,6 +65,6 @@ class DecodeCache:
         self._bytes = 0
 
     def _evict(self) -> None:
-        while self._bytes > self._limit and self._items:
+        while self._items and (self._bytes > self._limit or (self._max_items is not None and len(self._items)>self._max_items)):
             _, image = self._items.popitem(last=False)
             self._bytes -= _size(image)

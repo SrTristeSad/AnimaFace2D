@@ -21,7 +21,7 @@ class CharacterDialog(QDialog):
         self.search=QLineEdit();self.search.setPlaceholderText("Buscar personagem…");left.addWidget(self.search)
         self.list=QListWidget();left.addWidget(self.list,1)
         self.preview=QLabel("Selecione um personagem");self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter);self.preview.setMinimumSize(245,245);row.addWidget(self.preview,1)
-        self.status=QLabel("");self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.status=QLabel("");self.status.setTextFormat(Qt.TextFormat.PlainText);self.status.setWordWrap(True);layout.addWidget(self.status)
         actions=QHBoxLayout();layout.addLayout(actions)
         self.save=self.button(actions,"Guardar personagem atual…",self.save_current)
         self.load=self.button(actions,"Adicionar ao projeto",self.add)

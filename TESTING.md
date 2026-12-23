@@ -246,3 +246,29 @@ Não executado: Windows 10 e 11, telas de alta densidade de pixels, distribuiç�
 
 Verificação de robustez por mutação: a checagem de entrada criptografada foi removida de propósito e `test_encrypted_flag_is_rejected_before_reading` falhou; o arquivo foi restaurado e conferido byte a byte. Um primeiro teste de limite de entradas não excedia o limite real e foi corrigido.
 
+
+## Revisão de interface, desempenho e segurança (2026-12-23)
+
+- Suite integral: `QT_QPA_PLATFORM=offscreen ANIMAFACE_TEST_PT_MODEL=/tmp/af-model/vosk-model-small-pt-0.3 ANIMAFACE_TEST_PT_WAV=/tmp/af-pt.wav ANIMAFACE_TEST_PT_TRANSCRIPT='Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho.' pytest -q`. **643 aprovados, nenhum reprovado ou ignorado**, 23,42 s. Um aviso de compatibilidade futura do plugin anyio com pytest. O modelo e WAV de teste são recursos locais da sessão, não novos recursos distribuídos.
+- Ambiente: Linux x86_64, AMD EPYC 9V74 (9 CPUs visíveis), Python 3.12.16, PySide6 6.12.1, Pillow 13.0.0, NumPy 2.3.5, SciPy 1.17.0, FFmpeg 7.1.6, Qt offscreen. `pip check` sem conflitos de dependências.
+- Interface: inspeção visual em 1280×800 e 960×600; teste de geometria dos controles da timeline, edição real da tabela de visemas e rolagem do inspetor. Não equivale à validação em Windows.
+- Segurança: novos testes de limites de ZIP, imagens, recursos, argumentos FFmpeg, cache e interface em `tests/test_polish_security.py`. Escopo e riscos residuais em `SECURITY_REVIEW_2026-12-23.md`.
+
+### Medições comparativas
+
+Mesma máquina, linha de base local 02b20b6 (árvore idêntica à main d084adf) e versão revisada; uma execução de cada cenário, sem garantia estatística.
+
+| Cenário | Antes | Depois |
+|---|---:|---:|
+| Arraste 24 MP: 60 eventos, 21 renderizações, tempo de renderização (`tools/bench_drag.py`) | 4,276 s | 0,316 s |
+| Arraste: duração total | 5,621 s | 1,659 s |
+| Editor 4.000 visemas: pico RSS (`tools/bench_visemes.py`) | 342,32 MiB | 182,54 MiB |
+| Editor 4.000 visemas: construção do editor | 1,533 s | 0,003 s |
+| Motor isolado 512×512, 120 quadros (`tools/bench_face.py`): FPS / CPU / pico RSS | 43,68 / 2,749 s / 60,16 MiB | 40,72 / 2,942 s / 59,21 MiB |
+| Motor isolado 1024×1024, 120 quadros: FPS / CPU / pico RSS | 11,64 / 10,329 s / 78,17 MiB | 11,63 / 10,305 s / 74,17 MiB |
+
+O ganho principal é a redução de trabalho repetido e widgets; não há ganho demonstrado de FPS do motor isolado (512×512 apresentou resultado inferior nesta amostra). O RSS é do processo, não somente do componente.
+
+Teste de repetição do motor com composição de olhos e boca em 512×512: 600 quadros em 15,55 s, executado simultaneamente à suíte. RSS em MiB a cada 100 quadros: 58,67; 58,76; 58,81; 58,85; 58,89; 58,94. Crescimento de 0,27 MiB entre a primeira e a última amostra; não comprova ausência de vazamentos em sessões de horas.
+
+Pendências: Windows 10/11 nativo, dispositivos reais de gravação/reprodução, testes prolongados do processo completo, equipamentos modestos, scanner de vulnerabilidades de dependências, instalador e validação de distribuição.

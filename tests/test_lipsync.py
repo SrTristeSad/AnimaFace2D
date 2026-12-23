@@ -49,7 +49,8 @@ def test_manual_viseme_correction(qapp,tmp_path):
     dlg=LipSyncDialog(ProjectController(),FaceRig(),Image.new("RGBA",(100,100),"tan"),ErrorLog(tmp_path))
     track=LipTrack(1.,(VisemeSegment(0.,1.,"AH","AI"),))
     dlg._ready(str(tmp_path/"unused.wav"),track)
-    dlg.table.cellWidget(0,3).setCurrentText("MBP")
+    from PySide6.QtCore import Qt
+    assert dlg.table.model().setData(dlg.table.model().index(0,3),"MBP",Qt.ItemDataRole.EditRole)
     assert dlg.track.segments[0].viseme=="MBP"
     dlg.reject()
 
@@ -71,6 +72,6 @@ def test_async_analysis_populates_editor(qapp,tmp_path):
     dlg.analyze(str(p))
     assert dlg.worker.wait(5000)
     QTest.qWait(100)
-    assert dlg.track is not None and dlg.table.rowCount()==1
+    assert dlg.track is not None and dlg.table.model().rowCount()==1
     assert dlg.load.isEnabled()
     dlg.reject()

@@ -47,14 +47,22 @@ def render_preview(source: Image.Image, adjustments: ImageAdjustments, max_side:
     A imagem recortada é reduzida antes de rotação e escala, e o resultado final também cabe em `max_side`.
     Como todos os passos são proporcionais, o resultado é o mesmo da renderização completa, em tamanho menor.
     """
+    return finish_preview(prepare_preview(source, adjustments.crop, max_side), adjustments, max_side)
+
+
+def prepare_preview(source, crop, max_side):
+    """Redução cara, independente dos ajustes de cor/rotação; devolve buffer próprio."""
     if max_side < 1:
         raise ValueError("O tamanho máximo da prévia precisa ser de pelo menos 1 pixel.")
-    image = source.convert("RGBA")
-    if adjustments.crop is not None:
-        image = _crop(image, adjustments.crop)
-    image = _fit(image, max_side)
-    result = apply_adjustments(image, replace(adjustments, crop=None))
-    return _fit(result, max_side)
+    image=source if source.mode=="RGBA" else source.convert("RGBA")
+    if crop is not None:image=_crop(image,crop)
+    prepared=_fit(image,max_side)
+    return prepared.copy() if prepared is image and image is source else prepared
+
+
+def finish_preview(prepared, adjustments, max_side):
+    result=apply_adjustments(prepared,replace(adjustments,crop=None))
+    return _fit(result,max_side)
 
 
 def _fit(image: Image.Image, max_side: int) -> Image.Image:

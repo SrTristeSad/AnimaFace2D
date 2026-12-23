@@ -88,9 +88,9 @@ class FaceMesh:
         if source.width < 2 or source.height < 2:
             raise ProjectDataError("A imagem precisa ter pelo menos 2 pixels por lado.")
         dest = self.deform(pose, intensity, source.width/source.height)
-        original = source.convert("RGBA")
+        original = source if source.mode=="RGBA" else source.convert("RGBA")
         if np.array_equal(dest, self.vertices):
-            return compose(original,dest,pose,self.rig.appearance,intensity)
+            return compose(original.copy(),dest,pose,self.rig.appearance,intensity,copy_image=False)
         size = np.array(original.size, dtype=np.float64)
         src, dst = self.vertices * size, dest * size
         premultiplied = original.convert("RGBa")
@@ -112,4 +112,4 @@ class FaceMesh:
             mask = Image.new("L", patch.size)
             ImageDraw.Draw(mask).polygon([tuple(q) for q in local], fill=255)
             result.paste(patch, (x0,y0), mask)
-        return compose(result.convert("RGBA"),dest,pose,self.rig.appearance,intensity)
+        return compose(result.convert("RGBA"),dest,pose,self.rig.appearance,intensity,copy_image=False)

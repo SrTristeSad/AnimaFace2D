@@ -26,24 +26,18 @@ def inspect_image(data: bytes, original_name: str, asset_id: str) -> ImageAsset:
         raise InvalidImageError("A imagem é grande demais para este projeto.")
 
     try:
-        probe = Image.open(io.BytesIO(data))
+        with Image.open(io.BytesIO(data),formats=list(SUPPORTED_FORMATS)) as image:
+            fmt=image.format
+            check_dimensions(*image.size)
+            image.load()
+            # EXIF orientation can only swap dimensions, without a full pixel copy.
+            width,height=image.size
+            if image.getexif().get(274) in (5,6,7,8):width,height=height,width
     except Image.DecompressionBombError as exc:
         raise InvalidImageError("A imagem é grande demais para este projeto.") from exc
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
-        raise InvalidImageError("Não foi possível ler esta imagem. O arquivo pode estar corrompido.") from exc
+    except (UnidentifiedImageError,OSError,SyntaxError,ValueError) as exc:
+        raise InvalidImageError("Formato não suportado ou imagem corrompida. Use PNG, JPEG, BMP ou WebP.") from exc
 
-    fmt = probe.format
-    if fmt not in SUPPORTED_FORMATS:
-        raise InvalidImageError(f"Formato não suportado: {fmt or 'desconhecido'}. Use PNG, JPEG, BMP ou WebP.")
-
-    # Confere dimensões antes de decodificar os pixels, para não aceitar imagens enormes.
-    check_dimensions(*probe.size)
-    try:
-        oriented = _oriented(_load(data))
-    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
-        raise InvalidImageError("Não foi possível decodificar esta imagem.") from exc
-
-    width, height = oriented.size
     return ImageAsset(
         id=asset_id,
         original_name=original_name,
@@ -59,7 +53,8 @@ def decode_image(data: bytes) -> Image.Image:
 
 
 def _load(data: bytes) -> Image.Image:
-    image = Image.open(io.BytesIO(data))
+    image = Image.open(io.BytesIO(data),formats=list(SUPPORTED_FORMATS))
+    check_dimensions(*image.size)
     image.load()
     return image
 

@@ -57,11 +57,11 @@ class RecoverySession:
             if self.path.exists():self.clear()
             return
         try:
-            content=ctrl.project.content()
+            content=ctrl.project.state_key()
             if not force and self.last_content==content and self.path.is_file():return
             self._ensure_lock()
             snapshot=ctrl.snapshot()
-            self.pending_content=snapshot.project.content()
+            self.pending_content=snapshot.project.state_key()
             if self.pool is None:self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="af2d-recovery")
             self.future=self.pool.submit(_write_snapshot,snapshot,self.path)
             self.poller.start()
@@ -162,7 +162,7 @@ class RecoveryDialog(QDialog):
         for path in self.paths:
             name=path.stem
             try:
-                with zipfile.ZipFile(path) as archive:
+                with pf.open_project_zip(path) as archive:
                     pf._check_entries(archive)
                     data=pf._json_from(archive,pf.PROJECT_NAME)
                     name=str(data.get("name",name))[:200]

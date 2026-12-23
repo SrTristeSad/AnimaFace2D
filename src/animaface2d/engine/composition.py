@@ -8,12 +8,10 @@ from PIL import Image, ImageDraw
 def _curve(points):
     # Curva Catmull-Rom fechada pelos quatro pontos editados pelo usuário.
     pts=np.asarray(points,float)
-    out=[]
-    for i in range(len(pts)):
-        a,b,c,d=[pts[(i+j)%len(pts)] for j in (-1,0,1,2)]
-        for t in np.linspace(0,1,12,endpoint=False):
-            out.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t))
-    return np.asarray(out)
+    a,b,c,d=np.roll(pts,1,axis=0),pts,np.roll(pts,-1,axis=0),np.roll(pts,-2,axis=0)
+    a,b,c,d=(v[:,None,:] for v in (a,b,c,d))
+    t=np.linspace(0,1,12,endpoint=False)[None,:,None]
+    return (.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)).reshape(-1,2)
 
 def _feature(image, points, painter, opacity=1.):
     contour=_curve(points)
@@ -39,9 +37,9 @@ def _feature(image, points, painter, opacity=1.):
     mixed.putalpha(original.getchannel("A"))
     image.paste(mixed,(x0,y0))
 
-def compose(image, vertices, pose, appearance, intensity=1., motion_scale=None):
+def compose(image, vertices, pose, appearance, intensity=1., motion_scale=None, copy_image=True):
     if appearance is None: return image
-    image=image.copy()
+    if copy_image:image=image.copy()
     p=vertices*np.array(image.size)
     if motion_scale is None: motion_scale=intensity
     if appearance.eyes:

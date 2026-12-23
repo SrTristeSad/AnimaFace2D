@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QSlider, QVBoxLayout, QHBoxLayout, QWidget
 
 from animaface2d.core.image_adjustments import (
     COLOR_MAX,
@@ -42,16 +42,17 @@ class AdjustmentsPanel(QWidget):
         self._controls: list[QWidget] = []
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(10,8,10,8);layout.setSpacing(5)
         for key, title, low, high, default in SLIDERS:
-            layout.addWidget(QLabel(title))
+            title_row=QHBoxLayout();title_row.addWidget(QLabel(title));title_row.addStretch(1)
             slider = QSlider(Qt.Orientation.Horizontal)
             slider.setRange(low, high)
             slider.setValue(default)
             value_label = QLabel(str(default))
             slider.valueChanged.connect(lambda v, k=key: self._on_slider(k, v))
             slider.sliderReleased.connect(self.gesture_finished.emit)
-            layout.addWidget(slider)
-            layout.addWidget(value_label)
+            value_label.setAlignment(Qt.AlignmentFlag.AlignRight);title_row.addWidget(value_label)
+            layout.addLayout(title_row);layout.addWidget(slider)
             self._sliders[key] = slider
             self._value_labels[key] = value_label
             self._controls.append(slider)
@@ -68,7 +69,7 @@ class AdjustmentsPanel(QWidget):
         layout.addWidget(self.restore_button)
         self._controls.append(self.restore_button)
 
-        layout.addSpacing(12)
+        layout.addSpacing(6)
         layout.addWidget(QLabel("Recorte"))
         self.crop_button = QPushButton("Recortar...")
         self.apply_crop_button = QPushButton("Aplicar recorte")

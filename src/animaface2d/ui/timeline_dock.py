@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from io import BytesIO
+from bisect import bisect_left,bisect_right
 import wave
 import numpy as np
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
@@ -55,6 +56,9 @@ class Tracks(QWidget):
     def resize_track(self):
         self.setMinimumWidth(max(500,100+round((self.timeline.lip.duration if self.timeline else 1)*self.zoom)))
         self.update()
+    def set_position(self,time):
+        previous=int(self.x(self.position));self.position=time;current=int(self.x(time))
+        self.update(previous-2,0,5,self.height());self.update(current-2,0,5,self.height())
     def x(self,t):return 100+t*self.zoom
     def _time(self,event):return max(0,min(self.timeline.lip.duration,(event.position().x()-100)/self.zoom))
     def mousePressEvent(self,event):
@@ -68,38 +72,52 @@ class Tracks(QWidget):
     def mouseDoubleClickEvent(self,event):
         if self.timeline:self.edit.emit(self._time(event),int(event.position().y())//23)
     def paintEvent(self,event):
-        p=QPainter(self);p.fillRect(self.rect(),QColor("#222934"));p.setPen(QColor("#cbd4e1"))
+        p=QPainter(self);p.fillRect(event.rect(),QColor("#222934"));p.setPen(QColor("#cbd4e1"))
+        left=max(0.,(event.rect().left()-100)/self.zoom);right=max(0.,(event.rect().right()-100)/self.zoom)
+        margin=30/self.zoom;left=max(0.,left-margin);right+=margin
         for i,label in enumerate(("Tempo","Voz","Visemas","Expressões","Movimentos","Automático","Clipes mov.","Direção facial")):
-            p.drawText(5,i*23+16,label);p.drawLine(0,(i+1)*23,self.width(),(i+1)*23)
+            p.setPen(QColor("#cbd4e1"));p.drawText(5,i*23+16,label)
+            p.setPen(QColor("#3c4653"));p.drawLine(0,(i+1)*23,self.width(),(i+1)*23)
+        p.setPen(QColor("#cbd4e1"))
         t=self.timeline
         if not t:return
         step=max(1,int(70/self.zoom)+1)
-        for sec in range(0,int(t.lip.duration)+1,step):
+        for sec in range(max(0,int(left)//step*step),min(int(t.lip.duration),int(right))+1,step):
             x=int(self.x(sec));p.drawText(x,16,str(sec)+"s")
         for c in t.clips:
+            if c.end/RATE<left or c.start/RATE>right:continue
             x=int(self.x(c.start/RATE));w=max(1,int(self.x(c.end/RATE))-x)
             p.fillRect(x,24,w-1,21,QColor("#344c50"));p.setPen(QColor("#94d0c1"));p.drawRect(x,24,w-1,21)
             if w>42:p.drawText(x+3,34,c.name[:max(1,w//7)])
         p.setPen(QColor("#80cbb4"))
-        for i,peak in enumerate(self.waveform):
+        count=len(self.waveform)
+        a=max(0,int(left/t.lip.duration*count));b=min(count,int(right/t.lip.duration*count)+1)
+        for i in range(a,b):
+            peak=self.waveform[i]
             x=int(self.x(i*t.lip.duration/max(1,len(self.waveform))));h=round(10*peak);p.drawLine(x,34-h,x,34+h)
-        for s in t.lip.segments:
+        segments=t.lip.segments
+        a=max(0,bisect_left(segments,left,key=lambda s:s.end));b=bisect_right(segments,right,key=lambda s:s.start)
+        for s in segments[a:b]:
             x=int(self.x(s.start));w=max(1,int(self.x(s.end))-x)
             p.fillRect(x,47,w-1,20,QColor("#394f70") if s.viseme!="REST" else QColor("#343941"))
             if w>24:p.drawText(x+2,62,s.viseme)
         for row,keys in ((3,t.expressions),(4,t.movements)):
-            for k in keys:
+            a=bisect_left(keys,left,key=lambda k:k.time);b=bisect_right(keys,right,key=lambda k:k.time)
+            for k in keys[a:b]:
                 x=int(self.x(k.time));p.fillRect(x-3,row*23+5,7,13,QColor("#e4b96a"))
         if t.motion.mode!="lip" and t.voice.levels:
             p.setPen(QColor("#77b5df"))
-            for i,level in enumerate(t.voice.levels):
+            for i in range(max(0,int(left*20)),min(len(t.voice.levels),int(right*20)+1)):
+                level=t.voice.levels[i]
                 x=int(self.x(i/20));h=round(20*max(0.,level-t.motion.threshold)*t.motion.strength)
                 if x<=self.x(t.lip.duration):p.drawLine(x,136-h,x,136)
         for c in t.motion_clips:
+            if c.end<left or c.start>right:continue
             x=int(self.x(c.start));w=max(1,int(self.x(c.end))-x)
             p.fillRect(x,139,w-1,20,QColor("#70523e"));p.setPen(QColor("#f3d0a8"))
             if w>30:p.drawText(x+3,154,c.name[:max(1,w//7)])
         for c in t.direction:
+            if c.end<left or c.start>right:continue
             x=int(self.x(c.start));w=max(1,int(self.x(c.end))-x)
             p.fillRect(x,162,w-1,20,QColor("#654b86") if c.source!="estimated" else QColor("#846b38"))
             p.setPen(QColor("#f0e5ff"))
@@ -110,38 +128,38 @@ class TimelinePanel(QWidget):
     def __init__(self,window):
         super().__init__(window)
         self.window=window;self.controller=window._controller;self.current=None;self.raw=None
-        self._temp=TemporaryDirectory(prefix="af2d-timeline-");self.clipboard=None;self.source=None;self.mesh=None;self.adjustments=None
+        self._temp=TemporaryDirectory(prefix="af2d-timeline-");self.clipboard=None;self.source=None;self.mesh=None;self.adjustments=None;self._last_pose=None
         self.player=QMediaPlayer(self);self.output=QAudioOutput(self);self.player.setAudioOutput(self.output)
         self.player.errorOccurred.connect(self.audio_error)
         self.player.mediaStatusChanged.connect(self.media_status)
-        layout=QVBoxLayout(self);row=QHBoxLayout();layout.addLayout(row)
+        layout=QVBoxLayout(self);layout.setContentsMargins(6,4,6,4);layout.setSpacing(4);row=QHBoxLayout();layout.addLayout(row)
         self.load=self.button(row,"Voz / gravar…",self.import_voice);self.clear=self.button(row,"Limpar",self.clear_track)
-        self.play=self.button(row,"▶ / pausa",self.toggle);self.button(row,"|◀",lambda:self.seek(0))
-        self.button(row,"−1 quadro",lambda:self.step(-1));self.button(row,"+1 quadro",lambda:self.step(1))
+        self.play=self.button(row,"Reproduzir",self.toggle);self.play.setProperty("primary",True);self.button(row,"|◀",lambda:self.seek(0))
+        self.button(row,"−1 q.",lambda:self.step(-1));self.button(row,"+1 q.",lambda:self.step(1))
         self.fps=QSpinBox();self.fps.setRange(1,60);self.fps.setValue(30);self.fps.setSuffix(" fps");self.fps.valueChanged.connect(lambda v:self.change(fps=v));row.addWidget(self.fps)
         self.intensity=QDoubleSpinBox();self.intensity.setRange(0,1);self.intensity.setSingleStep(.1);self.intensity.setPrefix("Lábios ");self.intensity.valueChanged.connect(lambda v:self.change(intensity=v));row.addWidget(self.intensity)
         self.zoom=QSpinBox();self.zoom.setRange(20,400);self.zoom.setValue(100);self.zoom.setSuffix(" px/s");row.addWidget(self.zoom)
-        self.status=QLabel("Configure um rosto.");row.addWidget(self.status,1)
+        self.status=QLabel("Configure um rosto.");self.status.setTextFormat(Qt.TextFormat.PlainText);row.addWidget(self.status,1)
         motionrow=QHBoxLayout();layout.addLayout(motionrow)
         self.mode=QComboBox()
         for name,label in MODES.items():self.mode.addItem(label,name)
         self.mode.currentIndexChanged.connect(self.set_mode);motionrow.addWidget(self.mode)
-        self.auto_settings=self.button(motionrow,"Movimento automático…",self.edit_motion_settings)
+        self.auto_settings=self.button(motionrow,"Auto movimento…",self.edit_motion_settings)
         self.expression_button=self.button(motionrow,"Expressões…",self.expression_library)
-        self.movement_button=self.button(motionrow,"Biblioteca de movimentos…",self.movement_library)
+        self.movement_button=self.button(motionrow,"Movimentos…",self.movement_library)
         self.reanalyze_button=self.button(motionrow,"Reanalisar voz…",self.reanalyze_voice)
         self.voice_clips_button=self.button(motionrow,"Clipes de voz…",self.voice_clips_dialog)
-        self.motion_clips_button=self.button(motionrow,"Clipes de movimento…",self.motion_clips_dialog)
+        self.motion_clips_button=self.button(motionrow,"Clipes mov.…",self.motion_clips_dialog)
         motionrow.addStretch(1)
         self.tracks=Tracks();self.tracks.seek.connect(self.seek);self.tracks.edit.connect(self.edit_at);self.tracks.direction_range.connect(self.edit_direction_range);self.zoom.valueChanged.connect(self.set_zoom)
-        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(209);layout.addWidget(area)
+        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(190);layout.addWidget(area)
         keys=QHBoxLayout();layout.addLayout(keys);self.kind=QComboBox();self.kind.addItems(["Expressões","Movimentos"]);keys.addWidget(self.kind)
-        self.button(keys,"Adicionar / editar chave",self.edit_key);self.button(keys,"Copiar chave",self.copy_key)
-        self.button(keys,"Colar chave",self.paste_key);self.button(keys,"Remover chave",self.remove_key)
+        self.key_buttons=[self.button(keys,"Editar chave",self.edit_key),self.button(keys,"Copiar chave",self.copy_key),
+                          self.button(keys,"Colar chave",self.paste_key),self.button(keys,"Remover chave",self.remove_key)]
         self.direction_button=self.button(keys,"Direção Facial…",self.edit_direction)
         self.script_button=self.button(keys,"Roteiro…",self.edit_direction_script)
-        keys.addWidget(QLabel("Arraste na trilha Direção facial para marcar um intervalo."),1)
-        self.timer=QTimer(self);self.timer.setInterval(30);self.timer.timeout.connect(self.tick);self.timer.start()
+        keys.addStretch(1);self.direction_button.setToolTip("Arraste na trilha Direção facial para marcar um intervalo.")
+        self.timer=QTimer(self);self.timer.setInterval(30);self.timer.timeout.connect(self.tick);self.player.playbackStateChanged.connect(self._playback_changed)
         for sequence, handler in (("Space",self.toggle),(",",lambda:self.stop()),("Left",lambda:self.step(-1)),("Right",lambda:self.step(1))):
             shortcut=QShortcut(QKeySequence(sequence),self.tracks)
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut);shortcut.activated.connect(handler)
@@ -165,20 +183,21 @@ class TimelinePanel(QWidget):
         if raw is not self.raw or (t and self.current and t.clips!=self.current.clips):
             self.player.stop();self.player.setSource(QUrl())
             self.raw=raw
+            play_raw=None
             if raw:
                 try:
                     path=Path(self._temp.name)/"voice.wav";play_raw=mixed_wav(t,raw);path.write_bytes(play_raw);self.player.setSource(QUrl.fromLocalFile(str(path)))
                 except OSError as exc:
                     self.report(exc)
-            self.tracks.position=0.;self.tracks.configure(t,mixed_wav(t,raw) if raw else None)
+            self.tracks.position=0.;self.tracks.configure(t,play_raw if raw else None)
         elif t != self.current:
             self.tracks.timeline=t;self.tracks.resize_track()
         self.current=t
         self.mode.blockSignals(True);self.mode.setCurrentIndex(self.mode.findData(t.motion.mode if t else "lip"));self.mode.blockSignals(False)
-        for widget in (self.mode,self.auto_settings,self.expression_button,self.movement_button,self.reanalyze_button,self.voice_clips_button,self.motion_clips_button,self.direction_button,self.script_button):
+        for widget in (self.mode,self.auto_settings,self.expression_button,self.movement_button,self.reanalyze_button,self.voice_clips_button,self.motion_clips_button,self.direction_button,self.script_button,self.kind,self.fps,self.intensity,*self.key_buttons):
             widget.setEnabled(enabled)
         if not enabled:self.player.pause()
-        self.source=None;self.mesh=None;self.adjustments=None
+        self.invalidate_render()
         self.fps.blockSignals(True);self.intensity.blockSignals(True)
         self.fps.setValue(t.fps if t else 30);self.intensity.setValue(t.intensity if t else 1)
         self.fps.blockSignals(False);self.intensity.blockSignals(False)
@@ -350,6 +369,14 @@ class TimelinePanel(QWidget):
             self.refresh();self.window._refresh();self.draw(self.tracks.position)
         except ProjectError as exc:self.report(exc)
     def set_zoom(self,v):self.tracks.zoom=v;self.tracks.resize_track()
+    def invalidate_render(self):
+        self.source=None;self.mesh=None;self.adjustments=None;self._last_pose=None
+
+    def _playback_changed(self,state):
+        playing=state==QMediaPlayer.PlaybackState.PlayingState
+        if playing:self.timer.start()
+        else:self.timer.stop()
+        self.play.setText("Pausar" if playing else "Reproduzir")
     def toggle(self):
         if not self.current or not self.play.isEnabled():return
         if self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:self.player.pause()
@@ -379,10 +406,13 @@ class TimelinePanel(QWidget):
                     bottom=min(self.source.height,max(y+1,round((c.y+c.height)*sy)))
                     self.adjustments=replace(self.adjustments,crop=Crop(x,y,right-x,bottom-y))
             if time == self.tracks.position and self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:return
-            self.tracks.position=time;self.tracks.update()
-            with _render_errors():
-                image=render_preview(self.mesh.render(self.source,t.pose_at(time)),self.adjustments,512)
-            self.window._stage.replace_image(qimage_from_pil(image))
+            self.tracks.set_position(time)
+            pose=t.pose_at(time)
+            if pose!=self._last_pose:
+                with _render_errors():
+                    image=render_preview(self.mesh.render(self.source,pose),self.adjustments,512)
+                self.window._stage.replace_image(qimage_from_pil(image),preserve_extent=True)
+                self._last_pose=pose
             self.status.setText(f"{time:.2f} / {t.lip.duration:.2f} s • quadro {round(time*t.fps)}")
         except ProjectError as exc:self.player.pause();self.report(exc)
     def channel(self):return ("expressions","movements")[self.kind.currentIndex()]

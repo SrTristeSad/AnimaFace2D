@@ -25,7 +25,7 @@ from animaface2d.core.image_asset import (
     derive_layer_name,
 )
 from animaface2d.core.project import DEFAULT_NAME, Project
-from animaface2d.engine.adjustments import apply_adjustments, render_preview, too_large_message
+from animaface2d.engine.adjustments import apply_adjustments, render_preview, prepare_preview, finish_preview, too_large_message
 from animaface2d.engine.image_cache import DecodeCache
 from animaface2d.engine.image_source import decode_image, inspect_image
 from animaface2d.io import project_file
@@ -64,10 +64,11 @@ class ProjectController:
         self._project = project or Project()
         self._asset_data: dict[str, bytes] = dict(asset_data or {})
         self._path: Path | None = None
-        self._saved_content = self._project.content()
+        self._saved_content = self._clean_key()
         self._history = history if history is not None else UndoStack()
         # `or` não serve aqui: DecodeCache vazio é falso em Python, e o cache recebido seria descartado.
         self._decoded = decode_cache if decode_cache is not None else DecodeCache()
+        self._preview_cache = DecodeCache(32 * 1024 * 1024,max_items=4)
 
     @property
     def project(self) -> Project:
@@ -81,9 +82,13 @@ class ProjectController:
     def display_name(self) -> str:
         return self._project.name or DEFAULT_NAME
 
+    def _clean_key(self):
+        name,characters,assets,layers,timeline=self._project.state_key()
+        return (name,deepcopy(characters),assets,layers,timeline)
+
     @property
     def is_dirty(self) -> bool:
-        return self._project.content() != self._saved_content
+        return self._project.state_key() != self._saved_content
 
     @property
     def can_undo(self) -> bool:
@@ -96,9 +101,9 @@ class ProjectController:
     def new(self, name: str = DEFAULT_NAME) -> None:
         self._project = Project(name=name)
         self._asset_data = {}
-        self._decoded.clear()
+        self._decoded.clear();self._preview_cache.clear()
         self._path = None
-        self._saved_content = self._project.content()
+        self._saved_content = self._clean_key()
         self._history.clear()
 
     def open(self, path: str | Path) -> None:
@@ -107,9 +112,9 @@ class ProjectController:
         _verify_bundle(bundle)
         self._project = bundle.project
         self._asset_data = bundle.asset_data
-        self._decoded.clear()
+        self._decoded.clear();self._preview_cache.clear()
         self._path = Path(path)
-        self._saved_content = self._project.content()
+        self._saved_content = self._clean_key()
         self._history.clear()
 
     def snapshot(self) -> ProjectBundle:
@@ -138,6 +143,7 @@ class ProjectController:
 
     def _set_resources(self, state):
         assets, layers, data = state
+        if self._asset_data.keys()!=data.keys():self._preview_cache.clear()
         for key in self._asset_data.keys() - data.keys():
             self._decoded.discard(key)
         self._project.assets = list(assets)
@@ -221,6 +227,7 @@ class ProjectController:
     def import_image(self, path: str | Path) -> ImageLayer:
         """Importa uma imagem como nova camada, sem ajustes. Desfazível. Não grava no disco."""
         source = Path(path)
+        if len(self._project.layers)>=2048:raise ProjectError("O projeto atingiu o limite de 2048 camadas.")
         if source.stat().st_size > MAX_ASSET_BYTES:
             raise InvalidImageError("A imagem é grande demais para este projeto.")
         if len(self._project.assets) + 3 + bool(self._project.timeline) > project_file.MAX_ARCHIVE_ENTRIES:
@@ -373,7 +380,9 @@ class ProjectController:
         """Prévia reduzida da camada, usada pelo palco. A exportação não usa esta função."""
         layer = self._project.layers[self._layer_index(layer_id)]
         with _render_errors():
-            return render_preview(self._masked_source(layer), layer.adjustments, max_side)
+            key=(layer.asset_id,layer.mask,layer.adjustments.crop,max_side)
+            prepared=self._preview_cache.get(key,lambda:prepare_preview(self._masked_source(layer),layer.adjustments.crop,max_side))
+            return finish_preview(prepared,layer.adjustments,max_side)
 
     # --- uso exclusivo de app/commands.py ----------------------------------
 
@@ -422,6 +431,7 @@ class ProjectController:
             self._project.remove_asset(layer.asset_id)
             self._asset_data.pop(layer.asset_id, None)
             self._decoded.discard(layer.asset_id)
+            self._preview_cache.clear()
 
     # --- apoio --------------------------------------------------------------
 
@@ -441,7 +451,7 @@ class ProjectController:
             self._project.modified_at = previous_modified
             raise
         self._path = path
-        self._saved_content = self._project.content()
+        self._saved_content = self._clean_key()
 
 
 def _verify_bundle(bundle: ProjectBundle) -> None:

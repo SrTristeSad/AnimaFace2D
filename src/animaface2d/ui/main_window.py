@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
-from PySide6.QtWidgets import QDockWidget, QListWidget, QMainWindow, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDockWidget, QListWidget, QMainWindow, QPushButton, QVBoxLayout, QHBoxLayout, QWidget, QToolBar, QStyle, QScrollArea, QLabel
 
 from animaface2d.app.controller import ProjectController
 from animaface2d.core.errors import ProjectError
@@ -39,21 +39,36 @@ class MainWindow(QMainWindow):
         self._errors = error_log if error_log is not None else ErrorLog()
         self._active_layer_id: str | None = None
         self.setMinimumSize(960, 600)
+        from animaface2d.ui.theme import apply_theme
+        apply_theme(self)
         self._build_central()
         self._build_panel()
         self._build_layers_dock()
         self._build_menus()
+        self._build_toolbar()
         from animaface2d.ui.timeline_dock import TimelinePanel
         self._timeline = TimelinePanel(self)
         self._timeline_dock = QDockWidget("Timeline", self)
         self._timeline_dock.setWidget(self._timeline)
+        self._timeline_dock.setMinimumHeight(self._timeline.minimumSizeHint().height()+26)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._timeline_dock)
         self.setCorner(Qt.Corner.BottomLeftCorner,Qt.DockWidgetArea.BottomDockWidgetArea)
         self.setCorner(Qt.Corner.BottomRightCorner,Qt.DockWidgetArea.BottomDockWidgetArea)
         self.menuBar().actions()[-1].menu().addAction(self._timeline_dock.toggleViewAction())
         self._refresh(stage_changed=True)
+        self.resize(1280,800)
+        self.resizeDocks([self._layers_dock,self._dock],[210,245],Qt.Orientation.Horizontal)
         from animaface2d.ui.recovery import RecoverySession
         self._recovery=RecoverySession(self)
+
+    def showEvent(self,event):
+        super().showEvent(event)
+        if not getattr(self,"_initial_fit",False):
+            self._initial_fit=True;QTimer.singleShot(0,self._fit_workspace)
+
+    def _fit_workspace(self):
+        self.resizeDocks([self._timeline_dock],[self._timeline.minimumSizeHint().height()+26],Qt.Orientation.Vertical)
+        self._stage.fit_to_view()
 
     # --- construção -------------------------------------------------------
 
@@ -64,13 +79,14 @@ class MainWindow(QMainWindow):
         self.act_save = self._action("&Salvar", "Ctrl+S", self.save_project)
         self.act_save_as = self._action("Salvar &como...", "Ctrl+Shift+S", self.save_project_as)
         self.act_import = self._action("&Importar imagem...", "Ctrl+I", self.import_image)
+        self.act_export=self._action("Exportar PNG / sequência / MP4…",None,self.export_media)
         self.act_quit = self._action("&Sair", "Ctrl+Q", self.close)
         groups = (
             (self.act_new, self.act_open),
             (self.act_save, self.act_save_as,
              self._action("Criar cópia de recuperação agora",None,self.autosave_now),
              self._action("Recuperar projetos…",None,self.recover_projects)),
-            (self.act_import,self._action("Exportar PNG / sequência / MP4…",None,self.export_media)),
+            (self.act_import,self.act_export),
             (self.act_quit,),
         )
         for index, group in enumerate(groups):
@@ -94,7 +110,8 @@ class MainWindow(QMainWindow):
         project_menu.addAction(self.act_mask)
         self.act_characters=self._action("Biblioteca de personagens…","F4",self.character_library)
         project_menu.addAction(self.act_characters)
-        project_menu.addAction(self._action("Gerenciar recursos…",None,self.resource_manager))
+        self.act_resources=self._action("Gerenciar recursos…",None,self.resource_manager)
+        project_menu.addAction(self.act_resources)
 
         view_menu = self.menuBar().addMenu("&Exibir")
         self.act_zoom_in = self._action("Aproximar", "Ctrl+=", self._stage_zoom_in)
@@ -107,6 +124,27 @@ class MainWindow(QMainWindow):
         view_menu.addAction(self._layers_dock.toggleViewAction())
         view_menu.addAction(self._dock.toggleViewAction())
 
+    def _build_toolbar(self):
+        toolbar=QToolBar("Ferramentas principais",self);toolbar.setObjectName("principal")
+        toolbar.setMovable(False);toolbar.setIconSize(QSize(18,18))
+        toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.addToolBar(toolbar)
+        groups=(
+            ((self.act_new,"Novo",QStyle.StandardPixmap.SP_FileIcon),
+             (self.act_open,"Abrir",QStyle.StandardPixmap.SP_DialogOpenButton),
+             (self.act_save,"Salvar",QStyle.StandardPixmap.SP_DialogSaveButton)),
+            ((self.act_import,"Importar",QStyle.StandardPixmap.SP_DirOpenIcon),
+             (self.act_face,"Rosto",None),(self.act_mask,"Máscara",None),
+             (self.act_characters,"Personagens",None),(self.act_resources,"Recursos",None)),
+            ((self.act_export,"Exportar",QStyle.StandardPixmap.SP_DialogApplyButton),),
+        )
+        for index,group in enumerate(groups):
+            if index:toolbar.addSeparator()
+            for action,label,icon in group:
+                if icon is not None:action.setIcon(self.style().standardIcon(icon))
+                action.setIconText(label);toolbar.addAction(action)
+        self._toolbar=toolbar
+
     def _action(self, text: str, shortcut: str | None, handler) -> QAction:
         action = QAction(text, self)
         if shortcut:
@@ -117,6 +155,7 @@ class MainWindow(QMainWindow):
 
     def _build_central(self) -> None:
         self._stage = StageView(self)
+        self._stage.setMinimumHeight(140)
         self.setCentralWidget(self._stage)
 
     def _build_layers_dock(self) -> None:
@@ -131,10 +170,10 @@ class MainWindow(QMainWindow):
         self._remove_layer_button.clicked.connect(self.remove_layer)
         container = QWidget(self)
         layout = QVBoxLayout(container)
-        layout.addWidget(self._layers_list)
-        layout.addWidget(self._rename_layer_button)
+        layout.setContentsMargins(7,6,7,6);layout.setSpacing(4)
+        self._layers_list.setMinimumHeight(45);layout.addWidget(self._layers_list,1)
+        row=QHBoxLayout();row.setSpacing(4);row.addWidget(self._rename_layer_button);row.addWidget(self._remove_layer_button);layout.addLayout(row)
         layout.addWidget(self._duplicate_layer_button)
-        layout.addWidget(self._remove_layer_button)
         self._layers_dock = QDockWidget("Camadas", self)
         self._layers_dock.setObjectName("painel_camadas")
         self._layers_dock.setWidget(container)
@@ -159,7 +198,8 @@ class MainWindow(QMainWindow):
         self._panel.remove_crop_button.clicked.connect(self.remove_crop)
         self._dock = QDockWidget("Ajustes", self)
         self._dock.setObjectName("painel_ajustes")
-        self._dock.setWidget(self._panel)
+        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(self._panel)
+        self._dock.setWidget(scroll)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._dock)
 
     # --- estado visível ---------------------------------------------------
@@ -173,6 +213,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Arquivo: {location}")
         self.act_undo.setEnabled(self._controller.can_undo)
         self.act_redo.setEnabled(self._controller.can_redo)
+        self.act_export.setEnabled(self._active_layer() is not None)
         if stage_changed:
             if self._stage.crop_mode:
                 self._finish_crop()
@@ -216,6 +257,7 @@ class MainWindow(QMainWindow):
         self._layers_list.blockSignals(False)
         self._panel.setEnabled(active is not None)
         self.act_face.setEnabled(active is not None)
+        self.act_export.setEnabled(active is not None)
         self.act_mask.setEnabled(active is not None)
         self._panel.set_adjustments(active.adjustments if active else ImageAdjustments())
         if hasattr(self,"_timeline"): self._timeline.refresh()
@@ -251,6 +293,7 @@ class MainWindow(QMainWindow):
             self._report("Ajuste recusado", "ajustar camada", exc)
             self._sync_panel()
             return
+        self._timeline.player.pause();self._timeline.invalidate_render()
         # O modelo muda a cada evento. Durante a mudança, o palco mostra um rascunho no máximo a cada
         # PREVIEW_INTERVAL_MS. Quando a mudança para (PREVIEW_SETTLE_MS) ou o controle é solto, sai a prévia final.
         self._preview_pending = True
