@@ -34,6 +34,8 @@ jobs:
           timeout 90s xvfb-run -a env ALSOFT_DRIVERS=null love desktop --self-test "$PWD/lua-smoke.txt"
           cat lua-smoke.txt
           grep -q '^PASS' lua-smoke.txt
+          timeout 90s love desktop --headless-test "$PWD/headless-smoke.txt"
+          grep -q '^PASS' headless-smoke.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -63,7 +65,8 @@ jobs:
           Invoke-WebRequest 'https://github.com/love2d/love/releases/download/11.5/love-11.5-win64.zip' -OutFile love.zip
           if ((Get-FileHash love.zip -Algorithm SHA256).Hash -ne 'BA6E56BE2685E53C817749C4A5007F51137136FE5A3AB64920508BABC2E74369') { throw "Hash LÖVE inválido" }
           Expand-Archive love.zip -DestinationPath love-runtime
-      - name: Test real Lua desktop then package portable
+      - name: Package portable and test native Lua runtime
+        id: package
         shell: pwsh
         env:
           ALSOFT_DRIVERS: 'null'
@@ -84,10 +87,25 @@ jobs:
             if ($p.ExitCode -ne 0 -or !(Test-Path $Report) -or (Get-Content $Report -Raw) -notmatch '^PASS') { throw "Smoke falhou: $Exe" }
           }
           $source = (Resolve-Path desktop).Path
-          Smoke "$pwd/love-runtime/love-11.5-win64/lovec.exe" @("`"$source`"",'--self-test',"`"$pwd/lua-smoke.txt`"") "$pwd/lua-smoke.txt"
+          Smoke "$pwd/love-runtime/love-11.5-win64/lovec.exe" @("`"$source`"",'--headless-test',"`"$pwd/headless-smoke.txt`"") "$pwd/headless-smoke.txt"
           ./native/package-windows.ps1 -Runtime "$pwd/love-runtime/love-11.5-win64"
-          Smoke "$pwd/dist-lua/AnimaFace2D.exe" @('--self-test',"`"$pwd/fused-smoke.txt`"") "$pwd/fused-smoke.txt"
+          Smoke "$pwd/dist-lua/AnimaFace2D.exe" @('--headless-test',"`"$pwd/fused-headless-smoke.txt`"") "$pwd/fused-headless-smoke.txt"
           Compress-Archive -Path dist-lua/* -DestinationPath AnimaFace2D-Lua-0.2.0-windows-x64.zip -Force
+      - name: Test real Windows graphics
+        shell: pwsh
+        env:
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          $source = (Resolve-Path desktop).Path
+          $p = Start-Process -FilePath "$pwd/love-runtime/love-11.5-win64/lovec.exe" -ArgumentList @("`"$source`"",'--self-test',"`"$pwd/lua-smoke.txt`"") -RedirectStandardOutput "$pwd/lua-smoke.txt.stdout.log" -RedirectStandardError "$pwd/lua-smoke.txt.stderr.log" -PassThru
+          if (!$p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Get-Content lua-smoke.txt.stdout.log,lua-smoke.txt.stderr.log -ErrorAction SilentlyContinue; throw "Timeout em teste gráfico Windows" }
+          Get-Content lua-smoke.txt.stdout.log,lua-smoke.txt.stderr.log -ErrorAction SilentlyContinue
+          if (Test-Path lua-smoke.txt) { Get-Content lua-smoke.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path lua-smoke.txt) -or (Get-Content lua-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke gráfico falhou" }
+          $p = Start-Process -FilePath "$pwd/dist-lua/AnimaFace2D.exe" -ArgumentList @('--self-test',"`"$pwd/fused-smoke.txt`"") -PassThru
+          if (!$p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw "Timeout em executável gráfico Windows" }
+          if (Test-Path fused-smoke.txt) { Get-Content fused-smoke.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path fused-smoke.txt) -or (Get-Content fused-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke gráfico do executável falhou" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -95,9 +113,11 @@ jobs:
           path: |
             lua-smoke.txt*
             fused-smoke.txt*
+            headless-smoke.txt*
+            fused-headless-smoke.txt*
           if-no-files-found: warn
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: success()
+        if: always() && steps.package.conclusion == 'success'
         with:
-          name: AnimaFace2D-Lua-${{ matrix.os }}
+          name: AnimaFace2D-Lua-evaluation-${{ matrix.os }}
           path: AnimaFace2D-Lua-0.2.0-windows-x64.zip

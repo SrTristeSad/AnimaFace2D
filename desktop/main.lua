@@ -1,11 +1,24 @@
 -- CI must terminate on bootstrap errors instead of leaving LÖVE's error screen open.
 for _,v in pairs(arg or {})do
- if v=="--self-test"then
+ if v=="--self-test"or v=="--headless-test"then
   love.errorhandler=function(message)
    io.stderr:write(debug.traceback(tostring(message),2).."\n")
    os.exit(1)
   end
   break
+ end
+end
+for _,v in pairs(arg or {})do
+ if v=="--headless-test"then
+  function love.load(args)
+   love.filesystem.setIdentity("AnimaFace2D-QA")
+   local Native=require("af.native")
+   local ok,result=xpcall(function()return require("tests.headless").run()end,debug.traceback)
+   local out=args[2]or "headless-smoke.txt"
+   Native.save(out,tostring(result));print(result)
+   love.event.quit(ok and 0 or 1)
+  end
+  return
  end
 end
 local Rig=require("af.rig")

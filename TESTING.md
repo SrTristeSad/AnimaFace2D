@@ -327,3 +327,5 @@ Primeira CI Lua (51251451502): Linux aprovou LuaJIT, C++ com ASan/UBSan (inclusi
 Segunda CI 51251740311: MSVC compilou arquivos, mas o linker exigiu user32.lib para GetActiveWindow; vinculação corrigida. Linux passou lógica e C ABI; smoke falhou especificamente por diretório de recuperação ainda não criado em uma instalação limpa. Criação explícita do diretório, correção também para exportação Linux e tratamento de cancelamento do diálogo Windows. Nova execução necessária.
 
 Terceira CI 51251906055: Linux aprovou integralmente (inclusive novo teste de recuperação); os dois MSVC compilaram a DLL e passaram ao smoke gráfico, que não encerrou no prazo observado. Quarta CI acrescenta timeout de 90 s, captura stdout/stderr, driver de áudio nulo somente durante QA e caminho absoluto para fonte, além de handler de bootstrap de testes.
+
+QA adicional: teste LÖVE headless separado valida FFI, raster RGBA, PNG e projeto com WAV no Windows sem contexto OpenGL. O pacote só é carregado como avaliação se os dois testes headless (fonte e fused) aprovarem; smoke gráfico continua obrigatório para a aprovação completa da CI.
