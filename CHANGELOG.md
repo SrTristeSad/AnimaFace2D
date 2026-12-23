@@ -1,5 +1,13 @@
 # Histórico de mudanças
 
+## 23/12/2026 — Clipes independentes e exportação local
+- Voz: anexar múltiplos WAV, mover, duplicar, dividir, recortar e remover por diálogo; banco de áudio PCM estéreo 48 kHz/16 bits e montagem com pausas, sem sobreposição. Visemas acompanham os intervalos; chaves de outras trilhas continuam no tempo absoluto.
+- Clipes de movimento independentes da biblioteca, com posição, duração, intensidade, duplicação e remoção; chaves antigas preservadas.
+- Formato 7 quando existem clipes, compatibilidade v1–v6.
+- PNG do quadro atual, sequência RGBA e MP4 via FFmpeg externo H.264/AAC; dimensões, FPS, fundo, progresso/cancelamento e saída atômica. Exporta camada ativa com máscara, rig e ajustes.
+- Limites: uma voz por instante, banco e timeline até 180 s, 256 clipes por tipo, um personagem por timeline; sem composição multicamada, arraste/velocidade de clipes ou pacote Windows nesta etapa.
+
+
 ## 23/12/2026 — Modos de comportamento, biblioteca e português guiado
 - Falar reage à energia e aos ataques da voz e preserva visemas; Escutar reage sem sincronizar os lábios e não precisa do modelo de fala; Apenas Lip-sync desativa a camada automática, mantendo chaves manuais.
 - Parâmetros: intensidade, limiar, suavização, piscar e intensidade por região. Perfil de voz e parâmetros persistidos em v6, leitura v1–v5.

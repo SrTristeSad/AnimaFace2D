@@ -1,5 +1,9 @@
 # Estado do desenvolvimento
 
+## 23/12/2026 — Timeline de clipes e exportação
+Clipes de voz e movimento independentes, edição por diálogo e histórico undo/redo; banco PCM compartilhado e mix de reprodução/exportação. Formato v7. PNG, sequência PNG e MP4 foram executados; FFprobe verificou codecs, quadros e duração; áudio do MP4 decodificado e verificado em clipes separados por silêncio. Exportação usa personagem ativo, resolução configurável até 4096 e FPS 1–60. Pendentes: composição multicamada, drag de clipes/velocidade, mais formatos, salvamento automático/recuperação/gestão dos recursos, testes em Windows e fala natural, instalador. Não é homologação comercial.
+
+
 ## 23/12/2026 — Evolução dos comportamentos e biblioteca
 Três modos implementados, parâmetros automáticos persistentes, trilha de atividade, sete expressões e oito movimentos. Os recursos novos reutilizam FacePose e malha triangular existentes. Roteiro opcional melhora reconhecimento PT-BR em teste de uma frase sintetizada, sem garantir precisão em fala natural. Restam calibração ampla, perfil com transcrição/alinhamento fonético mais preciso, clipes independentes, exportação, pacote Windows e homologação física. Dependências GPL opcionais continuam em avaliação antes de distribuição comercial.
 

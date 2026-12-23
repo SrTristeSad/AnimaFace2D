@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## 23/12/2026 — Exportação MP4 — FFmpeg externo
+FFmpeg é um executável opcional instalado separadamente, localizado no PATH ou ANIMAFACE_FFMPEG (H.264 libx264 e AAC). Não foi copiado nem distribuído. As opções de compilação e licenças do binário (incluindo libx264 GPL) devem ser revisadas antes de empacotar comercialmente. PNG e sequência usam Pillow existente; conversão PCM usa NumPy/SciPy existentes. Nenhum novo pacote Python.
+
+
 ## 23/12/2026 — Comportamento e roteiro
 Não foram acrescentadas bibliotecas ou modelos de terceiros. O reconhecimento experimental mantém Vosk/phonemizer/eSpeak NG já declarados (licenças a revisar antes de distribuição). O código de envelope, biblioteca e poses é original. Nenhum ativo de CrazyTalk foi incluído.
 

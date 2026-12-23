@@ -16,6 +16,8 @@ from animaface2d.core.face import FacePose
 from animaface2d.core.auto_motion import MODES,MotionSettings,mix_poses
 from animaface2d.core.expression_library import EXPRESSIONS,MOVEMENTS,expression_pose,movement_keys
 from animaface2d.io.voice_profile import voice_profile
+from animaface2d.io.clip_audio import add_voice,edit_voice,mixed_wav
+from animaface2d.core.clips import RATE,VoiceClip,MotionClip
 from animaface2d.core.viseme import SHAPES,LipTrack
 from animaface2d.core.errors import ProjectError
 from animaface2d.io.lipsync import MAX_WAV_BYTES,read_pcm
@@ -29,7 +31,7 @@ class Tracks(QWidget):
     seek=Signal(float)
     edit=Signal(float,int)
     def __init__(self):
-        super().__init__();self.timeline=None;self.position=0.;self.zoom=100;self.waveform=[];self.setMinimumHeight(138)
+        super().__init__();self.timeline=None;self.position=0.;self.zoom=100;self.waveform=[];self.setMinimumHeight(161)
     def configure(self,timeline,audio):
         self.timeline=timeline;self.waveform=[]
         if audio:
@@ -58,13 +60,17 @@ class Tracks(QWidget):
         if self.timeline:self.edit.emit(self._time(event),int(event.position().y())//23)
     def paintEvent(self,event):
         p=QPainter(self);p.fillRect(self.rect(),QColor("#222934"));p.setPen(QColor("#cbd4e1"))
-        for i,label in enumerate(("Tempo","Voz","Visemas","Expressões","Movimentos","Automático")):
+        for i,label in enumerate(("Tempo","Voz","Visemas","Expressões","Movimentos","Automático","Clipes mov.")):
             p.drawText(5,i*23+16,label);p.drawLine(0,(i+1)*23,self.width(),(i+1)*23)
         t=self.timeline
         if not t:return
         step=max(1,int(70/self.zoom)+1)
         for sec in range(0,int(t.lip.duration)+1,step):
             x=int(self.x(sec));p.drawText(x,16,str(sec)+"s")
+        for c in t.clips:
+            x=int(self.x(c.start/RATE));w=max(1,int(self.x(c.end/RATE))-x)
+            p.fillRect(x,24,w-1,21,QColor("#344c50"));p.setPen(QColor("#94d0c1"));p.drawRect(x,24,w-1,21)
+            if w>42:p.drawText(x+3,34,c.name[:max(1,w//7)])
         p.setPen(QColor("#80cbb4"))
         for i,peak in enumerate(self.waveform):
             x=int(self.x(i*t.lip.duration/max(1,len(self.waveform))));h=round(10*peak);p.drawLine(x,34-h,x,34+h)
@@ -80,7 +86,11 @@ class Tracks(QWidget):
             for i,level in enumerate(t.voice.levels):
                 x=int(self.x(i/20));h=round(20*max(0.,level-t.motion.threshold)*t.motion.strength)
                 if x<=self.x(t.lip.duration):p.drawLine(x,136-h,x,136)
-        p.setPen(QPen(QColor("#ff7272"),2));x=int(self.x(self.position));p.drawLine(x,0,x,138)
+        for c in t.motion_clips:
+            x=int(self.x(c.start));w=max(1,int(self.x(c.end))-x)
+            p.fillRect(x,139,w-1,20,QColor("#70523e"));p.setPen(QColor("#f3d0a8"))
+            if w>30:p.drawText(x+3,154,c.name[:max(1,w//7)])
+        p.setPen(QPen(QColor("#ff7272"),2));x=int(self.x(self.position));p.drawLine(x,0,x,161)
 
 class TimelinePanel(QWidget):
     def __init__(self,window):
@@ -106,9 +116,11 @@ class TimelinePanel(QWidget):
         self.expression_button=self.button(motionrow,"Expressões…",self.expression_library)
         self.movement_button=self.button(motionrow,"Biblioteca de movimentos…",self.movement_library)
         self.reanalyze_button=self.button(motionrow,"Reanalisar voz…",self.reanalyze_voice)
+        self.voice_clips_button=self.button(motionrow,"Clipes de voz…",self.voice_clips_dialog)
+        self.motion_clips_button=self.button(motionrow,"Clipes de movimento…",self.motion_clips_dialog)
         motionrow.addStretch(1)
         self.tracks=Tracks();self.tracks.seek.connect(self.seek);self.tracks.edit.connect(self.edit_at);self.zoom.valueChanged.connect(self.set_zoom)
-        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(163);layout.addWidget(area)
+        area=QScrollArea();area.setWidgetResizable(True);area.setWidget(self.tracks);area.setMinimumHeight(186);layout.addWidget(area)
         keys=QHBoxLayout();layout.addLayout(keys);self.kind=QComboBox();self.kind.addItems(["Expressões","Movimentos"]);keys.addWidget(self.kind)
         self.button(keys,"Adicionar / editar chave",self.edit_key);self.button(keys,"Copiar chave",self.copy_key)
         self.button(keys,"Colar chave",self.paste_key);self.button(keys,"Remover chave",self.remove_key)
@@ -134,20 +146,20 @@ class TimelinePanel(QWidget):
         active=self.window._active_layer();self.load.setEnabled(bool(active and active.face_rig));self.clear.setEnabled(t is not None)
         enabled=bool(t and active and t.layer_id==active.id and active.face_rig)
         self.play.setEnabled(enabled)
-        if raw is not self.raw:
+        if raw is not self.raw or (t and self.current and t.clips!=self.current.clips):
             self.player.stop();self.player.setSource(QUrl())
             self.raw=raw
             if raw:
                 try:
-                    path=Path(self._temp.name)/"voice.wav";path.write_bytes(raw);self.player.setSource(QUrl.fromLocalFile(str(path)))
+                    path=Path(self._temp.name)/"voice.wav";play_raw=mixed_wav(t,raw);path.write_bytes(play_raw);self.player.setSource(QUrl.fromLocalFile(str(path)))
                 except OSError as exc:
                     self.report(exc)
-            self.tracks.position=0.;self.tracks.configure(t,raw)
+            self.tracks.position=0.;self.tracks.configure(t,mixed_wav(t,raw) if raw else None)
         elif t != self.current:
             self.tracks.timeline=t;self.tracks.resize_track()
         self.current=t
         self.mode.blockSignals(True);self.mode.setCurrentIndex(self.mode.findData(t.motion.mode if t else "lip"));self.mode.blockSignals(False)
-        for widget in (self.mode,self.auto_settings,self.expression_button,self.movement_button,self.reanalyze_button):
+        for widget in (self.mode,self.auto_settings,self.expression_button,self.movement_button,self.reanalyze_button,self.voice_clips_button,self.motion_clips_button):
             widget.setEnabled(enabled)
         if not enabled:self.player.pause()
         self.source=None;self.mesh=None;self.adjustments=None
@@ -158,13 +170,18 @@ class TimelinePanel(QWidget):
     def import_voice(self):
         layer=self.window._active_layer()
         if not layer or not layer.face_rig:return
-        if self.current and QMessageBox.question(self,"Substituir voz","Substituir toda a timeline? A operação pode ser desfeita.") != QMessageBox.StandardButton.Yes:return
+        if self.current and self.current.layer_id!=layer.id:
+            self.status.setText("Selecione o personagem da timeline ou limpe a timeline.");return
         self.player.pause()
         try:
             dlg=LipSyncDialog(self.controller,layer.face_rig,self.controller.face_editor_source(layer.id),self.window._errors,self)
+            if self.current:dlg.setWindowTitle("Adicionar clipe de voz — modo da timeline preservado")
             if dlg.exec()==QDialog.DialogCode.Accepted:
                 with open(dlg.audio_path,"rb") as f: raw=f.read(MAX_WAV_BYTES+1)
-                self.controller.set_timeline(Timeline(layer.id,dlg.track,sha256(raw).hexdigest(),motion=MotionSettings(mode=dlg.mode.currentData()),voice=dlg.profile,has_lips=dlg.has_lips),raw)
+                if self.current:
+                    t,bank=add_voice(self.current,self.raw,dlg.track,raw,dlg.audio_label,new_has_lips=dlg.has_lips)
+                    self.controller.set_timeline(t,bank)
+                else:self.controller.set_timeline(Timeline(layer.id,dlg.track,sha256(raw).hexdigest(),motion=MotionSettings(mode=dlg.mode.currentData()),voice=dlg.profile,has_lips=dlg.has_lips),raw)
                 self.refresh();self.window._refresh();self.seek(0)
             dlg.deleteLater()
         except (OSError,ProjectError) as exc:self.report(exc)
@@ -177,7 +194,7 @@ class TimelinePanel(QWidget):
         profile=self.current.voice
         if not profile.levels and mode!="lip":
             try:
-                samples,duration=read_pcm(self.raw);profile=voice_profile(samples,duration)
+                samples,duration=read_pcm(mixed_wav(self.current,self.raw));profile=voice_profile(samples,duration)
             except ProjectError as exc:self.report(exc);return
         self.change(motion=replace(self.current.motion,mode=mode),voice=profile)
     def reanalyze_voice(self):
@@ -189,7 +206,7 @@ class TimelinePanel(QWidget):
         try:
             dlg=LipSyncDialog(self.controller,layer.face_rig,self.controller.face_editor_source(layer.id),self.window._errors,self)
             dlg.mode.setCurrentIndex(dlg.mode.findData("talk"))
-            path=Path(self._temp.name)/"reanalyze.wav";path.write_bytes(self.raw)
+            path=Path(self._temp.name)/"reanalyze.wav";path.write_bytes(mixed_wav(self.current,self.raw))
             dlg.audio_path=str(path);dlg.retry.setEnabled(True);dlg.status.setText("Escolha idioma, modo, modelo e roteiro; clique Reanalisar.")
             if dlg.exec()==QDialog.DialogCode.Accepted:
                 self.change(lip=dlg.track,voice=dlg.profile,has_lips=dlg.has_lips,motion=replace(self.current.motion,mode=dlg.mode.currentData()))
@@ -223,7 +240,10 @@ class TimelinePanel(QWidget):
         duration=QDoubleSpinBox();duration.setRange(.05,available);duration.setValue(min(1.,available));duration.setSingleStep(.1);form.addRow("Duração (s)",duration)
         strength=QDoubleSpinBox();strength.setRange(0,1);strength.setValue(1.);strength.setSingleStep(.1);form.addRow("Intensidade",strength)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
-        if dialog.exec():self.insert_movement(name.currentText(),start,min(available,duration.value()),strength.value())
+        as_clip=QCheckBox("Inserir como clipe independente");as_clip.setChecked(True);form.insertRow(3,as_clip)
+        if dialog.exec():
+            if as_clip.isChecked():self.change(motion_clips=self.current.motion_clips+(MotionClip(name.currentText(),start,min(available,duration.value()),strength.value()),))
+            else:self.insert_movement(name.currentText(),start,min(available,duration.value()),strength.value())
     def insert_movement(self,name,start,duration,strength):
         if not self.current:return
         try:
@@ -235,6 +255,55 @@ class TimelinePanel(QWidget):
             keys=tuple(PoseKey(t,mix_poses(interpolate(old,t),interpolate(generated,t))) if start<=t<=generated[-1].time else PoseKey(t,interpolate(old,t)) for t in times)
             self.change(movements=keys)
         except ProjectError as exc:self.report(exc)
+    def voice_clips_dialog(self,index=0):
+        if not self.current:return
+        clips=self.current.clips or (VoiceClip("Voz original",0,0,round(self.current.lip.duration*RATE)),)
+        dialog=QDialog(self);dialog.setWindowTitle("Clipes de voz");form=QFormLayout(dialog)
+        choice=QComboBox()
+        for c in clips:choice.addItem(f"{c.name} — {c.start/RATE:.3f}–{c.end/RATE:.3f} s")
+        choice.setCurrentIndex(max(0,min(index,len(clips)-1)));form.addRow("Clipe",choice)
+        operation=QComboBox();operation.addItems(["Mover","Duplicar","Dividir no cursor","Recortar","Remover"]);form.addRow("Operação",operation)
+        position=QDoubleSpinBox();position.setDecimals(3);position.setRange(0,180);position.setValue(clips[choice.currentIndex()].start/RATE);form.addRow("Nova posição (s)",position)
+        a=QDoubleSpinBox();b=QDoubleSpinBox()
+        for ctrl in (a,b):ctrl.setDecimals(3);ctrl.setRange(0,180)
+        b.setValue(clips[choice.currentIndex()].frames/RATE);form.addRow("Recorte início relativo (s)",a);form.addRow("Recorte fim relativo (s)",b)
+        def selected(i):
+            position.setValue(clips[i].start/RATE);a.setValue(0);b.setValue(clips[i].frames/RATE)
+        choice.currentIndexChanged.connect(selected)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec():
+            op=("move","duplicate","split","trim","remove")[operation.currentIndex()]
+            if op=="remove" and len(clips)==1:
+                if QMessageBox.question(self,"Remover última voz","Limpar toda a timeline?") == QMessageBox.StandardButton.Yes:self.clear_track()
+                return
+            chosen=clips[choice.currentIndex()]
+            try:
+                t,raw=edit_voice(self.current,self.raw,choice.currentIndex(),op,position=self.tracks.position if op=="split" else position.value(),trim_start=a.value(),trim_end=min(b.value(),chosen.frames/RATE))
+                self.player.pause();self.controller.set_timeline(t,raw);self.refresh();self.window._refresh();self.seek(0)
+            except ProjectError as exc:self.report(exc)
+    def motion_clips_dialog(self,index=0):
+        if not self.current or not self.current.motion_clips:
+            self.status.setText("Insira clipes pela biblioteca de movimentos.");return
+        clips=self.current.motion_clips;dialog=QDialog(self);dialog.setWindowTitle("Clipes de movimento");form=QFormLayout(dialog)
+        choice=QComboBox();choice.addItems([f"{c.name} — {c.start:.2f}s" for c in clips]);choice.setCurrentIndex(max(0,min(index,len(clips)-1)));form.addRow("Clipe",choice)
+        operation=QComboBox();operation.addItems(["Editar / mover","Duplicar","Remover"]);form.addRow("Operação",operation)
+        start=QDoubleSpinBox();start.setRange(0,self.current.lip.duration);start.setDecimals(3);form.addRow("Posição (s)",start)
+        duration=QDoubleSpinBox();duration.setRange(.05,self.current.lip.duration);duration.setDecimals(3);form.addRow("Duração (s)",duration)
+        strength=QDoubleSpinBox();strength.setRange(0,1);form.addRow("Intensidade",strength)
+        def selected(i):
+            c=clips[i];start.setValue(c.start);duration.setValue(c.duration);strength.setValue(c.strength)
+        choice.currentIndexChanged.connect(selected);selected(choice.currentIndex())
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec():
+            try:
+                result=list(clips);i=choice.currentIndex();op=operation.currentIndex()
+                if op==2:result.pop(i)
+                else:
+                    clip=replace(clips[i],start=start.value(),duration=duration.value(),strength=strength.value())
+                    if op==1:result.append(clip)
+                    else:result[i]=clip
+                self.change(motion_clips=tuple(result))
+            except ProjectError as exc:self.report(exc)
     def clear_track(self):
         if self.current:
             self.controller.set_timeline(None,None);self.refresh();self.window._refresh();self.window._stage.replace_image(self.window._current_image())
@@ -309,7 +378,11 @@ class TimelinePanel(QWidget):
     def edit_at(self,time,row):
         if not self.current:return
         self.player.pause();self.seek(time)
-        if row in (3,4):self.kind.setCurrentIndex(row-3);self.edit_key()
+        if row==1:
+            self.voice_clips_dialog(next((i for i,c in enumerate(self.current.clips) if c.start/RATE<=time<c.end/RATE),0))
+        elif row==6:
+            self.motion_clips_dialog(next((i for i,c in enumerate(self.current.motion_clips) if c.start<=time<c.end),0))
+        elif row in (3,4):self.kind.setCurrentIndex(row-3);self.edit_key()
         elif row==5:self.edit_motion_settings()
         elif row==2:
             segs=list(self.current.lip.segments)

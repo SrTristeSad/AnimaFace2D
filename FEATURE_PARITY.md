@@ -119,10 +119,10 @@ Observação sobre FP-051: as categorias "Sing", "Fun" e "Dance" estão confirma
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-090 | Trilha Voice com forma de onda | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (envelope de onda de WAV incorporado) |
-| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Parcial (8 movimentos originais reutilizáveis inseridos como chaves; edição de clipes independentes pendente) |
-| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (voz, visemas, expressões, movimentos, atividade automática; demais trilhas ausentes) |
-| FP-093 | Loop (copiar e colar) e Repeat (arrastar a borda direita) e Speed; só nas trilhas Voice e Motion Clip. Menu Function não descrito | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
+| FP-090 | Trilha Voice com forma de onda | CT8 Animation Tracks (lips) | Sim | Confirmado | Testado (forma de onda da montagem PCM, múltiplos clipes de voz) |
+| FP-091 | Motion Track (clipes de movimento) | CT8 Full Face Control Puppeteering | Sim | Confirmado (menção) | Testado (clipes independentes da biblioteca com posição, duração, intensidade, duplicação e remoção; chaves manuais preservadas) |
+| FP-092 | Trilhas Head, Face, Eye, Shoulder, Lip Options, Music e Auto Motion (Head, Face, Eye e Shoulder são Pro). Não há trilha de Expressões: a parte de expressões fica em Face | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (voz, visemas, expressões, movimentos, atividade automática e clipes; demais trilhas ausentes) |
+| FP-093 | Loop (copiar e colar) e Repeat (arrastar a borda direita) e Speed; só nas trilhas Voice e Motion Clip. Menu Function não descrito | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (divisão, recorte, reposicionamento, duplicação e remoção de voz; edição por diálogo; velocidade/arraste pendentes) |
 | FP-094 | Play/Pause com Espaço, Stop com vírgula, Current Frame, zoom com + e -, Actual Size (30 fps), Fit to Window e Auto Hide Playbar | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (play/pause, navegação por quadro, FPS, zoom, atalhos na trilha; homologação de áudio e demais modos pendentes) |
 | FP-136 | Trilhas do CT8: Collect Clip, Transform, Motion Clip, Transform Body, Head, Face, Eye, Shoulder, Voice, Lips, Lip Options, Auto Motion, Physics (só 3D) e Music. Várias são Pro | CT8 Introducing the Timeline | Sim | Confirmado | Planejado |
 | FP-137 | Chaves por duplo clique em área vazia das trilhas Transform Body, Head, Face, Eye, Shoulder e Lips (Voice não aparece na lista do CT8) | CT8 Introducing the Timeline | Sim | Confirmado | Parcial (duplo clique em visema, expressão e movimento) |
@@ -139,14 +139,14 @@ Observação sobre FP-051: as categorias "Sing", "Fun" e "Dance" estão confirma
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-100 | Vídeo AVI, MPEG-4 e WMV | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Planejado |
+| FP-100 | Vídeo AVI, MPEG-4 e WMV | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Parcial (MP4 H.264/AAC local verificado; AVI e WMV pendentes) |
 | FP-101 | MOV para composição (Mac) | CT8 página de saída | Não definido para o alvo Windows | Confirmado | Planejado |
-| FP-102 | Imagens BMP, JPG, TGA e PNG | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Planejado |
-| FP-103 | Sequências com canal alfa em TGA ou PNG | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Planejado |
-| FP-104 | Resolução até 4K e resolução personalizada | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Planejado |
-| FP-105 | MP4 (equivalente a MPEG-4) | Prompt-mestre | Sim | Parcial | Planejado |
+| FP-102 | Imagens BMP, JPG, TGA e PNG | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Parcial (PNG RGBA ou fundo sólido, quadro atual; outros formatos pendentes) |
+| FP-103 | Sequências com canal alfa em TGA ou PNG | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Testado (sequência PNG com alfa, nomes numerados, cancelamento) |
+| FP-104 | Resolução até 4K e resolução personalizada | CT8 página de saída | Sim (a confirmar para 2D) | Confirmado | Testado (resolução personalizável até 4096 por lado, proporção preservada; 4K não medido) |
+| FP-105 | MP4 (equivalente a MPEG-4) | Prompt-mestre | Sim | Parcial | Testado (MP4 sincronizado com áudio, FFmpeg local, ffprobe e decodificação de áudio) |
 | FP-106 | Exportação de áudio WAV | Prompt-mestre | Sim | Não confirmado | Planejado |
-| FP-107 | Frame rates 24, 25, 30, 50 e 60 FPS | Prompt-mestre | Sim | Não confirmado | Planejado |
+| FP-107 | Frame rates 24, 25, 30, 50 e 60 FPS | Prompt-mestre | Sim | Não confirmado | Testado (FPS 1–60 de saída, tempo i/fps) |
 | FP-108 | WebM, GIF e outros formatos | Prompt-mestre | Sim | Não confirmado | Planejado |
 
 ## Recursos do CT8 ainda não investigados
@@ -193,9 +193,9 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-002 | Malha deformável com coordenadas UV, pesos e triangulação restrita | Prompt-mestre seção 12 | Parcial (Delaunay não restrita, UV implícita, âncoras, deformação afim; sem restrição anatômica) |
 | RQ-003 | Máscaras com pincel, borracha, suavidade e opacidade | Prompt-mestre seção 17 | Parcial (pincel, restauração, opacidade; suavidade pendente) |
 | RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Testado (7 expressões originais, mistura, intensidades, prévia do rig e chaves; realismo não homologado) |
-| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v6 para perfil/modo automático; v1–v5 compatíveis) |
+| RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v7 quando clipes; v1–v6 preservados) |
 | RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig e timeline) |
-| RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Decisão do projeto |
+| RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Parcial (quadro e escolhas temporais determinísticas; sem garantia de identidade binária de codecs entre máquinas) |
 
 ## Resumo quantitativo
 

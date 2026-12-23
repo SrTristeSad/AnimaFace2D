@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## 23/12/2026 — TD — banco de voz v7 e exportação local
+Clipes de voz guardam posição, origem e comprimento inteiros a 48 kHz; banco PCM 16-bit estéreo (mono duplicado, resample de outras taxas). Arquivo ZIP mantém único audio/voice.wav como banco autenticado por SHA-256; mix em memória produzido com silêncio entre clipes, sem sobreposição. Original v5/v6 não é convertido até primeira operação de voz. Divisão/recorte/duplicação não sobrescrevem dados fonte; undo/redo preserva versões anteriores; recortar só reduz intervalo, restaurar com undo. As correções de visemas acompanham edição da região, chaves independentes não são deslocadas. Limite 180 s tanto fonte acumulada quanto timeline (fontes removidas permanecem no banco); 256 clipes por tipo. Clipes de movimento são parametrizados a partir da biblioteca existente.
+
+Exportação orquestrada em app/exporter.py para respeitar a arquitetura. Captura snapshot de camada ativa, render full-res da mesma malha, máscara/ajustes e encaixe proporcional em canvas até 4096 px. PNG/seq RGBA ou fundo sólido; MP4 sem alfa H.264/AAC com FFmpeg executável local, argumento seguro sem shell, quadros pipe RGB em i/FPS, áudio montado a partir de t=0, apad e duração de ceil(duração×FPS)/FPS. FFmpeg não é distribuído. Arquivos temporários no destino, substituição apenas no sucesso; pasta de sequência deve ser nova. Cancelamento por quadro. Não altera contratos de versões 1–6. Fonte: manual CT8 (painel de exportação) e FFmpeg formats rawvideo.
+
+
 ## 23/12/2026 — TD — controle de comportamento v6
 Movimento automático é um envelope de RMS de áudio PCM a 20 Hz normalizado, persistido como níveis. Suavização e reações são determinísticas e independentes de FPS/saltos. Nenhuma inferência automática de emoção: expressões são escolhidas manualmente. Escutar ignora a trilha de voz labial e permite analisar sem modelo; para ativar fala sem fonemas, exige reanálise. Apenas Lip-sync desativa inclusive piscada automática (interpretação estrita do prompt, diferente do idle do CT8); chaves manuais permanecem. Formato 6 só quando necessário, com v5 preservada para timelines antigas e blend anterior.
 

@@ -1,5 +1,13 @@
 # Testes
 
+## Execução — clipes e exportação PNG/MP4 — 23/12/2026
+- Baseline 579 casos. Primeira integração 578 aprovados/1 falha arquitetural: render/exportação importava engine dentro de io/. Corrigido movendo a orquestração para app/exporter.py, sem alterar o teste.
+- Execução final **589 aprovados**, 0 falhas, 1 aviso externo anyio, 20,91 s. Linux x86_64, Python 3.12, Qt offscreen, modelos de PT-BR anteriores habilitados; 10 casos novos.
+- Montagem de dois clipes PCM com tons distinguíveis de 440/880 Hz e pausa de 0,25 s: posições de amostra, visemas, transformação mover/dividir/recortar/duplicar/remover, sobreposição rejeitada, undo/redo, gravação/leitura v7, validação de banco e clipes de movimento independentes.
+- PNG RGBA 64×96 com alfa de fundo, sequência de 14 quadros a 8 FPS, dimensões, numeração, destino existente não sobrescrito e cancelamento; render da malha varia com visemas usando imagem artificial texturizada.
+- FFmpeg/ffprobe reais: MP4 64×64, 21 quadros a 12 FPS, duração 1,75 s, codecs H.264/AAC. Diferença entre duração da faixa de vídeo e de áudio abaixo de um quadro. PCM decodificado do MP4: energia nos dois tons esperados e silêncio na lacuna. Duração fracionária 1,72 s a 13 FPS arredondada para 23 quadros, áudio preenchido até a duração de vídeo (diferença menor que 25 ms); cancelamento não modificou MP4 preexistente. Nenhum vídeo ou WAV de teste publicado.
+- UI Qt: painel de clipes, WAV montado entregue ao player, diálogo de saída e ajuste de dimensões pares em MP4. Teste de saída física, uso prolongado, 4K, Windows 10/11 e desempenho em hardware modesto pendentes.
+
 ## Execução — comportamentos 2D, biblioteca, PT-BR guiado — 23/12/2026
 - Baseline 552 testes; integração intermediária 577; execução final: **579 aprovados**, 0 falhas, 1 aviso externo anyio, 19,21 s. Linux x86_64 / Python 3.12 / Qt offscreen. 27 casos novos incluindo modos, RMS/DC, intensidade, piscadas, limiar, duração, oito movimentos, sete expressões, combinação, render, prévia sem áudio, perfil persistente v6 e leitura/gravação v5, undo/redo, fechamento MBP, ditongos, fronteiras acústicas, Escutar sem modelo e UI.
 - Mesma amostra sintética eSpeak PT-BR de 4,1445 s: “Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho.” Sem roteiro: 2/13 palavras reconhecidas; roteiro guiado: 12/13 (omitiu “olá”), 55 segmentos e 9 formas de visema, incluindo repouso. Não generalizar como taxa de acerto em gravações naturais. Teste opcional real usa ANIMAFACE_TEST_PT_MODEL, ANIMAFACE_TEST_PT_WAV e ANIMAFACE_TEST_PT_TRANSCRIPT.

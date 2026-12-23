@@ -66,7 +66,7 @@ class MainWindow(QMainWindow):
         groups = (
             (self.act_new, self.act_open),
             (self.act_save, self.act_save_as),
-            (self.act_import,),
+            (self.act_import,self._action("Exportar PNG / sequência / MP4…",None,self.export_media)),
             (self.act_quit,),
         )
         for index, group in enumerate(groups):
@@ -301,6 +301,12 @@ class MainWindow(QMainWindow):
         if target.suffix.lower() != FILE_EXTENSION:
             target = target.with_name(target.name + FILE_EXTENSION)
         return self._save(lambda: self._controller.save_as(target))
+
+    def export_media(self):
+        if self._active_layer():
+            from animaface2d.ui.export_dialog import ExportDialog
+            ExportDialog(self).run()
+        else:self.statusBar().showMessage("Selecione uma camada para exportar.",5000)
 
     def rename_project(self) -> None:
         text = self._services.ask_text(self, "Renomear projeto", "Nome do projeto:", self._controller.display_name)

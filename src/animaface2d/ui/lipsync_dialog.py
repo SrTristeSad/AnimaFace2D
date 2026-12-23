@@ -35,7 +35,7 @@ class LipSyncDialog(QDialog):
     def __init__(self,controller,rig,source,error_log,parent=None):
         super().__init__(parent)
         self.controller,self.rig,self.source,self.error_log=controller,rig,source,error_log
-        self.track=None;self.profile=VoiceProfile();self.has_lips=True;self.worker=None;self.audio_path=None;self._temp=TemporaryDirectory(prefix="af2d-voice-");self.recorder=MicrophoneRecorder(self);self.recorder.failed.connect(self._record_failed);self.recorder.finished.connect(self._recorded);self._last_position=-1
+        self.track=None;self.profile=VoiceProfile();self.has_lips=True;self.worker=None;self.audio_path=None;self.audio_label="Voz";self._temp=TemporaryDirectory(prefix="af2d-voice-");self.recorder=MicrophoneRecorder(self);self.recorder.failed.connect(self._record_failed);self.recorder.finished.connect(self._recorded);self._last_position=-1
         self.setWindowTitle("Sincronização labial — análise local")
         self.resize(900,700)
         layout=QVBoxLayout(self)
@@ -93,6 +93,7 @@ class LipSyncDialog(QDialog):
     def analyze(self,path):
         if self.worker and self.worker.isRunning():return
         self.player.stop();self.player.setSource(QUrl())
+        if str(path)!=self.audio_path:self.audio_label=Path(path).stem
         try:
             with open(path,"rb") as handle: raw=handle.read(MAX_WAV_BYTES+1)
             if len(raw)>MAX_WAV_BYTES:raise ProjectError("WAV excede 96 MB.")

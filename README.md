@@ -74,3 +74,9 @@ Configure a face e aplique o rig. No painel inferior, use **Voz / gravar…**. P
 ### Comportamento e expressões
 
 Na importação de voz, escolha Falar, Escutar (sem modelo fonético) ou Apenas Lip-sync. Para PT-BR, insira opcionalmente o roteiro para restringir o vocabulário de um modelo Vosk dinâmico; palavras não reconhecidas não são inventadas. Clique Reanalisar para testar outra configuração. Na timeline, ajuste o modo, movimento automático e biblioteca de expressões/movimentos. O perfil de voz, modo e configurações novos são gravados no .af2d v6; projetos anteriores são lidos. Modo Apenas Lip-sync desliga a camada automática, não as chaves manuais. O reconhecimento e os tempos fonéticos ainda exigem revisão em fala natural.
+
+### Clipes e exportação
+
+Na timeline, **Voz / gravar…** acrescenta o próximo WAV ao personagem da timeline. **Clipes de voz…** (ou duplo clique na voz) move, divide no cursor, duplica, recorta ou remove. A voz é exclusiva por instante, sem sobreposição, e o banco PCM estéreo 48 kHz mantém os dados originais recortados; limite fonte/timeline 180 s. A biblioteca insere movimento independente (ou chaves) e **Clipes de movimento…** edita posição/duração/intensidade. Modo de comportamento é global. Formato .af2d v7 quando há clipes.
+
+**Arquivo → Exportar PNG / sequência / MP4…**: selecione o personagem/camada ativa, formato, dimensões, FPS e fundo. PNG usa o tempo do cursor, sequência cria pasta nova com frame_000001.png etc., MP4 requer FFmpeg local com libx264/AAC no PATH ou ANIMAFACE_FFMPEG. MP4 não suporta fundo transparente; dimensões pares. Todos usam máscara, malha e ajustes existentes e preservam a proporção no canvas. Sem outro personagem na mesma saída. Exporte MP4 offline; nenhum binário FFmpeg incluído.

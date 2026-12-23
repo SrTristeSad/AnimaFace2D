@@ -187,7 +187,7 @@ class ProjectController:
     def set_timeline(self, timeline, audio):
         from animaface2d.app.commands import SetTimeline
         candidate = replace(self._project, timeline=timeline, audio_wav=audio)
-        if audio is not self._project.audio_wav or not timeline or not self._project.timeline or timeline.audio_sha256 != self._project.timeline.audio_sha256 or timeline.layer_id != self._project.timeline.layer_id or timeline.lip.duration != self._project.timeline.lip.duration:
+        if audio is not self._project.audio_wav or not timeline or not self._project.timeline or timeline.audio_sha256 != self._project.timeline.audio_sha256 or timeline.layer_id != self._project.timeline.layer_id or timeline.lip.duration != self._project.timeline.lip.duration or timeline.clips != self._project.timeline.clips:
             project_file._validate_audio(candidate)
         self._history.execute(SetTimeline(self, (self._project.timeline,self._project.audio_wav), (timeline,audio)))
 

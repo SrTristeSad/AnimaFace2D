@@ -33,7 +33,7 @@ from animaface2d.core.errors import ProjectDataError, ProjectError
 from animaface2d.core.project import Project
 
 FORMAT_NAME = "af2d"
-FORMAT_VERSION = 6
+FORMAT_VERSION = 7
 AUDIO_NAME = "audio/voice.wav"
 MAX_AUDIO_BYTES = 96 * 1024 * 1024
 FILE_EXTENSION = ".af2d"
@@ -93,7 +93,7 @@ def save_project(
     target = Path(path)
     manifest = {
         "format": FORMAT_NAME,
-        "format_version": 6 if project.timeline and project.timeline.needs_v6 else 5 if project.timeline else 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
+        "format_version": 7 if project.timeline and project.timeline.needs_v7 else 6 if project.timeline and project.timeline.needs_v6 else 5 if project.timeline else 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
         "app": "AnimaFace2D",
         "app_version": __version__,
     }
@@ -153,6 +153,8 @@ def load_project_bundle(path: str | os.PathLike[str]) -> ProjectBundle:
             if manifest["format_version"] < 4 and any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers):
                 raise ProjectFileError("Aparência facial exige formato 4.")
             if project.timeline:
+                if project.timeline.needs_v7 and manifest["format_version"] < 7:
+                    raise ProjectFileError("Clipes exigem formato 7.")
                 if project.timeline.needs_v6 and manifest["format_version"] < 6:
                     raise ProjectFileError("Movimentos automáticos exigem formato 6.")
                 if manifest["format_version"] < 5 or AUDIO_NAME not in names:
@@ -291,7 +293,9 @@ def _validate_audio(project):
             rate, n, channels, width = f.getframerate(), f.getnframes(), f.getnchannels(), f.getsampwidth()
             if not 8000 <= rate <= 96000 or channels not in (1,2) or width not in (1,2,3,4) or not 0 < n <= rate*180:
                 raise ProjectFileError("Formato WAV inválido.")
-            if abs(n/rate-project.timeline.lip.duration)>1/rate or len(f.readframes(n)) != n*channels*width:
+            if project.timeline.clips and (rate != 48000 or channels!=2 or width!=2 or any(c.source+c.frames>n for c in project.timeline.clips)):
+                raise ProjectFileError("Banco de clipes inválido.")
+            if (not project.timeline.clips and abs(n/rate-project.timeline.lip.duration)>1/rate) or len(f.readframes(n)) != n*channels*width:
                 raise ProjectFileError("Áudio truncado ou duração divergente.")
     except (wave.Error, EOFError, OSError) as exc:
         raise ProjectFileError("WAV inválido.") from exc
