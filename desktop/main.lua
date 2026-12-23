@@ -1,3 +1,13 @@
+-- CI must terminate on bootstrap errors instead of leaving LÖVE's error screen open.
+for _,v in pairs(arg or {})do
+ if v=="--self-test"then
+  love.errorhandler=function(message)
+   io.stderr:write(debug.traceback(tostring(message),2).."\n")
+   os.exit(1)
+  end
+  break
+ end
+end
 local Rig=require("af.rig")
 local History=require("af.history")
 local Project=require("af.project")
@@ -473,6 +483,7 @@ function love.load(args)
  if args and args[1]=="--self-test"then
   love.filesystem.setIdentity("AnimaFace2D-QA")
   local ok,err=xpcall(function()
+   print("Renderer:",love.graphics.getRendererInfo())
    require("tests.smoke").run(S,{import=importImage,commit=commit,activate=activate,switch=switch,seek=seek,undo=undo,redo=redo,save=save},args[2]or"lua-smoke.txt")
   end,debug.traceback)
   local out=args[2]or"lua-smoke.txt"

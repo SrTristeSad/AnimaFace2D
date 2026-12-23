@@ -65,14 +65,28 @@ jobs:
           Expand-Archive love.zip -DestinationPath love-runtime
       - name: Test real Lua desktop then package portable
         shell: pwsh
+        env:
+          ALSOFT_DRIVERS: 'null'
         run: |
-          $p = Start-Process -FilePath "$pwd/love-runtime/love-11.5-win64/lovec.exe" -ArgumentList @('desktop','--self-test',"`"$pwd/lua-smoke.txt`"") -Wait -PassThru
-          if (Test-Path lua-smoke.txt) { Get-Content lua-smoke.txt }
-          if ($p.ExitCode -ne 0 -or !(Test-Path lua-smoke.txt) -or (Get-Content lua-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke LÖVE falhou" }
+          function Smoke([string]$Exe,[string[]]$ArgsList,[string]$Report) {
+            $out = "$Report.stdout.log"
+            $err = "$Report.stderr.log"
+            $p = Start-Process -FilePath $Exe -ArgumentList $ArgsList -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+            if (!$p.WaitForExit(90000)) {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              if (Test-Path $out) { Get-Content $out }
+              if (Test-Path $err) { Get-Content $err }
+              throw "Timeout no smoke gráfico Windows: $Exe"
+            }
+            if (Test-Path $out) { Get-Content $out }
+            if (Test-Path $err) { Get-Content $err }
+            if (Test-Path $Report) { Get-Content $Report }
+            if ($p.ExitCode -ne 0 -or !(Test-Path $Report) -or (Get-Content $Report -Raw) -notmatch '^PASS') { throw "Smoke falhou: $Exe" }
+          }
+          $source = (Resolve-Path desktop).Path
+          Smoke "$pwd/love-runtime/love-11.5-win64/lovec.exe" @("`"$source`"",'--self-test',"`"$pwd/lua-smoke.txt`"") "$pwd/lua-smoke.txt"
           ./native/package-windows.ps1 -Runtime "$pwd/love-runtime/love-11.5-win64"
-          $p = Start-Process -FilePath "$pwd/dist-lua/AnimaFace2D.exe" -ArgumentList @('--self-test',"`"$pwd/fused-smoke.txt`"") -Wait -PassThru
-          if (Test-Path fused-smoke.txt) { Get-Content fused-smoke.txt }
-          if ($p.ExitCode -ne 0 -or !(Test-Path fused-smoke.txt) -or (Get-Content fused-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke do executável falhou" }
+          Smoke "$pwd/dist-lua/AnimaFace2D.exe" @('--self-test',"`"$pwd/fused-smoke.txt`"") "$pwd/fused-smoke.txt"
           Compress-Archive -Path dist-lua/* -DestinationPath AnimaFace2D-Lua-0.2.0-windows-x64.zip -Force
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
