@@ -52,6 +52,8 @@ class MainWindow(QMainWindow):
         self.setCorner(Qt.Corner.BottomRightCorner,Qt.DockWidgetArea.BottomDockWidgetArea)
         self.menuBar().actions()[-1].menu().addAction(self._timeline_dock.toggleViewAction())
         self._refresh(stage_changed=True)
+        from animaface2d.ui.recovery import RecoverySession
+        self._recovery=RecoverySession(self)
 
     # --- construção -------------------------------------------------------
 
@@ -65,7 +67,9 @@ class MainWindow(QMainWindow):
         self.act_quit = self._action("&Sair", "Ctrl+Q", self.close)
         groups = (
             (self.act_new, self.act_open),
-            (self.act_save, self.act_save_as),
+            (self.act_save, self.act_save_as,
+             self._action("Criar cópia de recuperação agora",None,self.autosave_now),
+             self._action("Recuperar projetos…",None,self.recover_projects)),
             (self.act_import,self._action("Exportar PNG / sequência / MP4…",None,self.export_media)),
             (self.act_quit,),
         )
@@ -88,6 +92,9 @@ class MainWindow(QMainWindow):
         project_menu.addAction(self.act_face)
         self.act_mask = self._action("Editar máscara...", "Ctrl+Shift+M", self.edit_mask)
         project_menu.addAction(self.act_mask)
+        self.act_characters=self._action("Biblioteca de personagens…","F4",self.character_library)
+        project_menu.addAction(self.act_characters)
+        project_menu.addAction(self._action("Gerenciar recursos…",None,self.resource_manager))
 
         view_menu = self.menuBar().addMenu("&Exibir")
         self.act_zoom_in = self._action("Aproximar", "Ctrl+=", self._stage_zoom_in)
@@ -118,12 +125,15 @@ class MainWindow(QMainWindow):
         self._layers_list.currentRowChanged.connect(self._on_layer_row_changed)
         self._rename_layer_button = QPushButton("Renomear...")
         self._remove_layer_button = QPushButton("Remover")
+        self._duplicate_layer_button=QPushButton("Duplicar camada")
+        self._duplicate_layer_button.clicked.connect(self.duplicate_layer)
         self._rename_layer_button.clicked.connect(self.rename_layer)
         self._remove_layer_button.clicked.connect(self.remove_layer)
         container = QWidget(self)
         layout = QVBoxLayout(container)
         layout.addWidget(self._layers_list)
         layout.addWidget(self._rename_layer_button)
+        layout.addWidget(self._duplicate_layer_button)
         layout.addWidget(self._remove_layer_button)
         self._layers_dock = QDockWidget("Camadas", self)
         self._layers_dock.setObjectName("painel_camadas")
@@ -211,6 +221,7 @@ class MainWindow(QMainWindow):
         if hasattr(self,"_timeline"): self._timeline.refresh()
         self._rename_layer_button.setEnabled(active is not None)
         self._remove_layer_button.setEnabled(active is not None)
+        self._duplicate_layer_button.setEnabled(active is not None)
 
     def _on_layer_row_changed(self, row: int) -> None:
         layers = self._controller.project.layers
@@ -272,6 +283,7 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             return
         self._controller.new()
+        self._recovery.clear()
         self._refresh(stage_changed=True)
 
     def open_project(self) -> None:
@@ -285,6 +297,7 @@ class MainWindow(QMainWindow):
         except ProjectError as exc:
             self._report("Não foi possível abrir o projeto", f"abrir projeto {path}", exc)
             return
+        self._recovery.clear()
         self._refresh(stage_changed=True)
 
     def save_project(self) -> bool:
@@ -390,9 +403,45 @@ class MainWindow(QMainWindow):
             return
         if self._stage.crop_mode:
             self._finish_crop()
-        self._controller.remove_layer(layer.id)
+        try:self._controller.remove_layer(layer.id)
+        except ProjectError as exc:
+            self._report("Não foi possível remover a camada","remover camada",exc);return
         self._active_layer_id = None
         self._after_edit()
+
+    def duplicate_layer(self):
+        layer=self._active_layer()
+        if not layer:return
+        try:
+            new=self._controller.duplicate_layer(layer.id)
+            self._active_layer_id=new.id;self._refresh(stage_changed=True)
+        except ProjectError as exc:self._report("Duplicar camada","duplicar camada",exc)
+
+    def character_library(self):
+        from animaface2d.ui.character_dialog import CharacterDialog
+        try:CharacterDialog(self).exec()
+        except (ProjectError,OSError) as exc:self._report("Biblioteca","abrir biblioteca",exc)
+
+    def resource_manager(self):
+        from animaface2d.ui.resource_dialog import ResourceDialog
+        ResourceDialog(self).exec()
+
+    def autosave_now(self):
+        self._recovery.request(force=True)
+
+    def recover_projects(self):
+        from animaface2d.ui.recovery import RecoveryDialog
+        try:
+            dialog=RecoveryDialog(self._recovery,self)
+            if dialog.exec() and self._confirm_discard():
+                self._recovery.recover(dialog.selected)
+                self._refresh(stage_changed=True)
+        except (ProjectError,OSError) as exc:self._report("Não foi possível recuperar","recuperar projeto",exc)
+
+    def offer_recovery(self):
+        try:
+            if self._recovery.candidates():self.recover_projects()
+        except (ProjectError,OSError) as exc:self._report("Recuperação","consultar cópias",exc)
 
     def undo_edit(self) -> None:
         if self._stage.crop_mode:
@@ -486,6 +535,7 @@ class MainWindow(QMainWindow):
         except ProjectError as exc:
             self._report("Não foi possível salvar o projeto", "salvar projeto", exc)
             return False
+        self._recovery.clear()
         self._refresh()
         return True
 
@@ -500,6 +550,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._confirm_discard():
+            self._recovery.close()
             self._timeline.shutdown()
             event.accept()
         else:

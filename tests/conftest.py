@@ -16,3 +16,4 @@ def qapp():
 def _isolated_error_log(tmp_path, monkeypatch):
     """Nenhum teste grava erros na pasta do usuário: o registro vai para uma pasta temporária."""
     monkeypatch.setenv("ANIMAFACE2D_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("ANIMAFACE2D_DATA_DIR", str(tmp_path / "data"))

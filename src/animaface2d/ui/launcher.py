@@ -6,6 +6,7 @@ from collections.abc import Callable
 from types import TracebackType
 
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QTimer
 
 from animaface2d.io.error_log import ErrorLog
 from animaface2d.ui.main_window import MainWindow
@@ -32,4 +33,5 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("AnimaFace2D")
     window = MainWindow(error_log=error_log)
     window.show()
+    QTimer.singleShot(0,window.offer_recovery)
     return app.exec()

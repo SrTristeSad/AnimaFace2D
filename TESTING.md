@@ -1,5 +1,14 @@
 # Testes
 
+## Execução — biblioteca, recursos e recuperação — 23/12/2026
+- Baseline e regressão intermediária: 616 aprovados. Execução final: **632 aprovados**, 0 falhas, 0 ignorados, 1 aviso externo anyio, 24,66 s. Linux x86_64, Python 3.12, Qt offscreen; Vosk PT-BR, WAV sintetizado e FFmpeg/ffprobe locais habilitados. 16 testes novos.
+- Biblioteca: pacote .afchar independente da imagem original, máscara/recorte/rig/aparência preservados, busca, prévia Qt, inclusão independente, compartilhamento de origem idêntica, renomear/excluir/importar/exportar, limite de caminho e recusa de pacote inválido ou timeline. Render idêntico da camada original e importada.
+- Recursos: cópia de camada, substituição da origem compartilhada com dimensões iguais, invalidação de cache, undo/redo, preservação de timeline e WAV, rejeição de dimensão divergente; remoção somente de órfãos reversível. UI exportou bytes de imagem e WAV sem alteração.
+- Autosave: timer testado em intervalo reduzido, snapshot independente, arquivo original preservado, não muda dirty/path, ignora estado já gravado, copia projetos sem arquivo, limpa só após salvar/descartar/troca válida, falha de gravação preserva checkpoint anterior, salvamento explícito não permite retorno de snapshot em andamento. Sessões ativas ficam ocultas; cópia corrompida não altera projeto atual.
+- Dois subprocessos reais encerrados abruptamente por os._exit: após checkpoint (código 77) e durante troca atômica (78). Recuperação preservou direção facial, áudio e clipes, abriu sem caminho e manteve bytes do arquivo original. No segundo caso, recuperou a última versão concluída e removeu o temporário abandonado. Não foi teste de queda física de energia ou perda do disco.
+- Ainda não executados: Windows 10/11, sessões prolongadas e consumo CPU/RAM em projetos grandes, microfone físico, fala natural, instalador. Os testes geraram arquivos temporários fora do repositório.
+
+
 ## Execução — Direção Facial — 23/12/2026
 - Baseline: 589 aprovados. Execução final: **616 aprovados**, zero falhas/ignorados, um aviso externo de depreciação anyio, 21,75 s. Linux x86_64, Python 3.12, Qt offscreen; Vosk PT-BR, WAV sintético e FFmpeg/ffprobe locais habilitados. 27 casos novos.
 - Validação de tags, intensidade/fade, tempos explícitos, palavras omitidas, alinhamento parcial e estimativa opt-in; rejeição de sintaxe/intervalos inválidos. As 13 atuações mantiveram os três parâmetros labiais em 41 instantes de cada um dos três modos sobre os segmentos AI/MBP do teste; reação de risada em repouso e intensidade verificadas.

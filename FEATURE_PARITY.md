@@ -153,9 +153,9 @@ Observação sobre FP-051: as categorias "Sing", "Fun" e "Dance" estão confirma
 
 | ID | Recurso | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-110 | Content Manager: abas de categoria; aplicar por arrastar ou pelo botão Apply; Add cria template Custom | CT8 Content Manager and Scene Manager | Sim | Confirmado | Planejado |
-| FP-127 | Capture Thumbnail e Load Thumbnail para templates personalizados | CT8 Content Manager and Scene Manager | Sim | Confirmado | Planejado |
-| FP-128 | F4 (fn+F4 no Mac) mostra ou oculta o Content Manager | CT8 Content Manager and Scene Manager | Sim | Confirmado | Planejado |
+| FP-110 | Content Manager: abas de categoria; aplicar por arrastar ou pelo botão Apply; Add cria template Custom | CT8 Content Manager and Scene Manager | Sim | Confirmado | Parcial (biblioteca local de personagens, busca, guardar/aplicar e importar/exportar; sem abas multirrecursos ou arraste) |
+| FP-127 | Capture Thumbnail e Load Thumbnail para templates personalizados | CT8 Content Manager and Scene Manager | Sim | Confirmado | Parcial (prévia automática da camada selecionada; captura e imagem personalizada não implementadas) |
+| FP-128 | F4 (fn+F4 no Mac) mostra ou oculta o Content Manager | CT8 Content Manager and Scene Manager | Sim | Confirmado | Testado (F4 abre biblioteca de personagens; diálogo fecha pelo botão) |
 | FP-111 | Dentes superiores, inferiores, interior da boca e língua | CT7 Teeth Settings (seções Teeth, Throat e Lips); língua não encontrada | Sim | Parcial | Planejado |
 | FP-115 | Templates de dentes por faixa etária (adulto, criança, bebê) e por alinhamento (bem ou mal alinhados) | CT7 Mouth Settings; CT8 Mouth Settings não lido | Sim | Confirmado (CT7) | Planejado |
 | FP-116 | Painel Teeth Settings com seções Teeth, Throat e Lips | CT7 Teeth Settings | Sim | Confirmado (CT7) | Planejado |
@@ -194,9 +194,12 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-003 | Máscaras com pincel, borracha, suavidade e opacidade | Prompt-mestre seção 17 | Parcial (pincel, restauração, opacidade; suavidade pendente) |
 | RQ-004 | Expressões como parâmetros contínuos com combinação de intensidades | Prompt-mestre seção 18 | Testado (7 expressões originais, mistura, intensidades, prévia do rig e chaves; realismo não homologado) |
 | RQ-005 | Projeto em formato aberto (ZIP com JSON e recursos) | Prompt-mestre seção 29 | Testado (v8 quando Direção Facial, v7 quando clipes; v1–v7 preservados) |
-| RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig e timeline) |
+| RQ-006 | Desfazer e refazer com agrupamento de movimentos contínuos | Prompt-mestre seção 30 | Testado (imagem, ajuste, recorte, máscara, rig, timeline, adicionar personagem, duplicar/substituir e limpar recursos) |
 | RQ-007 | Exportação determinística com sementes controláveis | Prompt-mestre seção 25 | Parcial (quadro e escolhas temporais determinísticas; sem garantia de identidade binária de codecs entre máquinas) |
 | RQ-DF | Direção Facial por marcações manuais e roteiro | Solicitação de 23/12/2026 (recurso adicional aprovado; não atribuído ao CT8) | Testado (13 atuações, tempos alinhados/estimados/manuais, preservação labial, prévia e exportação; fala natural e Windows pendentes) |
+
+| RQ-REC | Salvamento automático e recuperação após falhas | Prompt-mestre seção 29 / solicitação de 23/12/2026 | Testado (snapshot atômico a cada 30 s, isolamento de sessões, recuperação após término abrupto; Windows e perda de energia não homologados) |
+| RQ-RSC | Gerenciar recursos incorporados ao projeto | Prompt-mestre seção 29 / solicitação de 23/12/2026 | Testado (inventário de imagens/voz, exportação, substituição com dimensões iguais, limpeza de órfãos reversível, compartilhamento de origem) |
 
 ## Resumo quantitativo
 

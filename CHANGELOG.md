@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 23/12/2026 — Biblioteca, recursos e recuperação
+- Biblioteca local de personagens configurados: guardar, buscar, visualizar, aplicar, renomear, excluir, importar e exportar pacotes .afchar autocontidos (origem, ajustes, máscara, rig e aparência; sem voz/timeline).
+- Gerenciamento de imagens/voz, exportação original ou WAV montado, duplicação de camada com compartilhamento de bytes, substituição de origem de dimensões idênticas e remoção reversível de imagens sem uso.
+- Cópias automáticas a cada 30 s de alterações aplicadas, em thread de trabalho; cópia manual também disponível. Gravação ZIP atômica com fsync, trava de sessão e oferta de recuperação na inicialização; restaura como projeto sem caminho. Salvamento explícito/descartar remove a cópia da sessão, nunca sobrescreve o original automaticamente.
+- Sem nova dependência ou versão de .af2d; biblioteca e recuperação reutilizam o leitor v1–v8. Limites: 256 personagens na biblioteca, até 2048 camadas em novas operações de crescimento, um arquivo de recuperação concluído por sessão interrompida. Não homologa Windows, desligamento físico nem edições ainda não aplicadas em diálogos.
+
+
 ## 23/12/2026 — Direção Facial
 - Trilha própria de atuações temporizadas, editor de intervalos e roteiro com tags em português, aliases em inglês, intensidade e fade.
 - Alinhamento por palavras reconhecidas localmente (PT-BR); tempos explícitos e estimativa proporcional opcional, avisos para palavras omitidas. Não classifica emoção automaticamente.

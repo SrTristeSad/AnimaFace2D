@@ -1,5 +1,9 @@
 # Estado do desenvolvimento
 
+## 23/12/2026 — Biblioteca de personagens, recursos e recuperação
+Biblioteca local com pacotes portáteis .afchar, buscas e prévia da camada, guarda rig, aparência, máscara e ajustes de um personagem; voz e animação permanecem no projeto. Recursos incorporados podem ser inventariados e exportados, fontes de mesma dimensão substituídas para todas as referências, camadas duplicadas sem duplicar o original e órfãos removidos com undo/redo. Autosave em cópia separada a cada 30 s, sem sobrescrever projeto original ou marcar a sessão como salva. Recuperação de sessões interrompidas abre documento não salvo, preservando áudio, clipes e Direção Facial, e permite excluir cópias. Testes reais de término abrupto do processo antes/depois da troca atômica em Linux. Sem migração de projeto, dependências adicionais ou serviço externo. Pendente: homologação Windows 10/11, teste de falta de energia e desempenho em projetos grandes; edição ainda não aplicada em diálogo e histórico de undo não são recuperados. Categorias de conteúdo além de personagens não foram acrescentadas.
+
+
 ## 23/12/2026 — Direção Facial
 Implementada trilha específica, edição de intervalos, roteiro com tags, 13 atuações, sincronização pelos tempos reconhecidos PT-BR e alternativa explícita/estimada. Composição usa FacePose e preserva parâmetros labiais durante fala. Exportação e preview compartilham a pose. Formato v8 e histórico preservam as marcações; v1–v7 continuam legíveis. Testes automatizados em Linux/Qt offscreen, com amostra sintetizada PT-BR e FFmpeg reais; sem homologação artística, fala natural, Windows ou microfone físico. Não altera o áudio, não detecta emoções por voz e não sintetiza risadas. Roteiro persistido por marcações aplicadas, não texto integral. Demais pendências comerciais não mudam.
 
@@ -153,7 +157,7 @@ Total: **174**, aprovados: **174**, reprovados: **0**.
 
 Derivadas de `FEATURE_PARITY.md`.
 
-Total de recursos registrados: **119** (FP-001 a FP-151), mais **8** requisitos adicionais (RQ-001 a RQ-007 e RQ-DF). Aplicáveis ao 2D: **110** com aplicabilidade "Sim"; **1** indefinido (FP-101, MOV para Mac).
+Total de recursos registrados: **119** (FP-001 a FP-151), mais **10** requisitos adicionais (RQ-001 a RQ-007, RQ-DF, RQ-REC, RQ-RSC). Aplicáveis ao 2D: **110** com aplicabilidade "Sim"; **1** indefinido (FP-101, MOV para Mac).
 
 | Estado de documentação | Quantidade |
 |---|---|

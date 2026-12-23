@@ -114,6 +114,8 @@ def save_project(
             for asset in project.assets:
                 # Já compactado (PNG/JPEG/WebP): guardar sem nova compactação economiza tempo.
                 archive.writestr(asset.archive_path, data[asset.id], compress_type=zipfile.ZIP_STORED)
+        with temp.open("rb+") as handle:
+            os.fsync(handle.fileno())
         os.replace(temp, target)
     except OSError as exc:
         if temp is not None:

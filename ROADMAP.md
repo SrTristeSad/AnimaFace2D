@@ -16,7 +16,7 @@ Ordem das etapas conforme a seção 34 do prompt-mestre. Cada etapa tem um crit�
 | 9 | Timeline | Pendente | Trilhas, chaves, clipes, edição temporal, curvas, sincronização com o palco |
 | 10 | Face Puppet | Pendente | Controle pelo mouse; gravação como clipe; combinação com animações |
 | 11 | Auto Motion | Pendente | Análise acústica; perfis; movimentos automáticos; integração com a timeline |
-| 12 | Content Manager | Pendente | Categorias, miniaturas, biblioteca, recursos reutilizáveis |
+| 12 | Content Manager | **Biblioteca de personagens e inventário testados; categorias adicionais pendentes** | Categorias, miniaturas, biblioteca, recursos reutilizáveis |
 | 13 | Exportação | Pendente | Quadros, sequência PNG, vídeo sincronizado, transparência quando suportada |
 | 14 | Auditoria de equivalência | Pendente | Cada ferramenta comparada com a documentação; lacunas registradas; desempenho medido; build Windows |
 
@@ -31,9 +31,9 @@ Critérios de saída da Etapa 1 (conforme a tabela acima):
 Itens da seção 34 do prompt-mestre que **não** foram entregues na Etapa 1:
 
 - [ ] Organização inicial dos painéis. A janela tem só o palco de texto.
-- [ ] Sistema de recursos (biblioteca de arquivos).
+- [x] Gerenciamento local de imagens e voz incorporadas; biblioteca de personagens portáteis (23/12/2026).
 - [ ] Configuração de compilação para Windows (PyInstaller). Fica para a Etapa 14.
-- [ ] Salvamento automático e recuperação de falhas (PROJECT_SPEC, seção 29).
+- [x] Salvamento automático e recuperação de falhas (PROJECT_SPEC, seção 29); testados em Linux, homologação Windows pendente.
 - [ ] Lista de projetos recentes.
 - [x] Registro de erros em arquivo (TD-015). Entregue na Etapa 2, com o registro das falhas da interface e do gancho de exceções inesperadas.
 - [ ] Desfazer e refazer (ainda sem operações de edição para desfazer).

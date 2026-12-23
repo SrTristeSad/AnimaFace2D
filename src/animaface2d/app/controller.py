@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from copy import deepcopy
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import fields, replace
@@ -8,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from animaface2d.app.commands import AddImage, RemoveLayer, RenameLayer, SetAdjustments, SetFaceRig, SetMask, UndoStack
+from animaface2d.app.commands import AddImage, RemoveLayer, RenameLayer, SetAdjustments, SetFaceRig, SetMask, UndoStack, ResourceChange
 from animaface2d.core.errors import ProjectError
 from animaface2d.core.face import FaceRig, FacePose
 from animaface2d.core.mask import LayerMask
@@ -110,6 +111,101 @@ class ProjectController:
         self._path = Path(path)
         self._saved_content = self._project.content()
         self._history.clear()
+
+    def snapshot(self) -> ProjectBundle:
+        """Cópia independente dos metadados; bytes e dataclasses congeladas são compartilhados."""
+        project = replace(self._project, characters=deepcopy(self._project.characters),
+                          assets=list(self._project.assets), layers=list(self._project.layers))
+        return ProjectBundle(project, dict(self._asset_data))
+
+    def restore_recovery(self, path: str | Path) -> None:
+        """Recupera como projeto não salvo, nunca vinculando o arquivo de recuperação."""
+        self.open(path)
+        self._path = None
+        self._saved_content = None
+
+    def resource_rows(self):
+        return [(asset, len(self._asset_data[asset.id]),
+                 tuple(l.name for l in self._project.layers if l.asset_id == asset.id))
+                for asset in self._project.assets]
+
+    def resource_bytes(self, asset_id):
+        self._project.asset(asset_id)
+        return self._asset_data[asset_id]
+
+    def _resources(self):
+        return (tuple(self._project.assets), tuple(self._project.layers), dict(self._asset_data))
+
+    def _set_resources(self, state):
+        assets, layers, data = state
+        for key in self._asset_data.keys() - data.keys():
+            self._decoded.discard(key)
+        self._project.assets = list(assets)
+        self._project.layers = list(layers)
+        self._asset_data = dict(data)
+
+    def _change_resources(self, assets, layers, data):
+        if len(layers)>max(2048,len(self._project.layers)):
+            raise ProjectError("O projeto atingiu o limite de 2048 camadas.")
+        if len(assets)+2+bool(self._project.timeline)>project_file.MAX_ARCHIVE_ENTRIES:
+            raise ProjectError("O projeto atingiu o limite de recursos.")
+        if sum(map(len,data.values()))>project_file.MAX_TOTAL_ASSET_BYTES:
+            raise ProjectError("O conjunto de imagens ultrapassaria o limite do projeto.")
+        self._history.execute(ResourceChange(self,self._resources(),(tuple(assets),tuple(layers),data)))
+
+    def duplicate_layer(self, layer_id):
+        layer=self._project.layers[self._layer_index(layer_id)]
+        copy=replace(layer,id=uuid.uuid4().hex,name=(layer.name[:190]+" (cópia)")[:LAYER_NAME_MAX])
+        self._change_resources(self._project.assets,[*self._project.layers,copy],dict(self._asset_data))
+        return copy
+
+    def remove_unused_resources(self):
+        used={l.asset_id for l in self._project.layers}
+        assets=[a for a in self._project.assets if a.id in used]
+        count=len(self._project.assets)-len(assets)
+        if count:self._change_resources(assets,self._project.layers,{k:v for k,v in self._asset_data.items() if k in used})
+        return count
+
+    def replace_resource(self, asset_id, path):
+        old=self._project.asset(asset_id)
+        source=Path(path)
+        with source.open("rb") as f:data=f.read(MAX_ASSET_BYTES+1)
+        if len(data)>MAX_ASSET_BYTES:raise InvalidImageError("Imagem grande demais.")
+        asset=inspect_image(data,original_name=source.name,asset_id=uuid.uuid4().hex)
+        if (asset.width,asset.height)!=(old.width,old.height):
+            raise ProjectError("A substituição exige as mesmas dimensões para preservar recorte, máscara e rig.")
+        assets=[asset if a.id==asset_id else a for a in self._project.assets]
+        layers=[replace(l,asset_id=asset.id) if l.asset_id==asset_id else l for l in self._project.layers]
+        new_data={k:v for k,v in self._asset_data.items() if k!=asset_id};new_data[asset.id]=data
+        self._change_resources(assets,layers,new_data)
+        return asset
+
+    def character_bundle(self, layer_id, name):
+        layer=self._project.layers[self._layer_index(layer_id)]
+        if not layer.face_rig:raise ProjectError("Configure o rosto antes de salvar um personagem.")
+        project=Project()
+        project.rename(name)
+        asset=self._project.asset(layer.asset_id)
+        project.assets=[asset];project.layers=[replace(layer,name=project.name)]
+        return ProjectBundle(project,{asset.id:self._asset_data[asset.id]})
+
+    def add_character(self, bundle):
+        _verify_bundle(bundle)
+        project=bundle.project
+        if (len(project.layers)!=1 or len(project.assets)!=1 or not project.layers[0].face_rig
+                or project.timeline or project.characters):
+            raise ProjectError("O arquivo não contém um personagem reutilizável válido.")
+        layer=project.layers[0];asset=project.assets[0];data=bundle.asset_data[asset.id]
+        # Compartilha a mesma origem se já existe uma cópia idêntica no projeto.
+        existing=next((a for a in self._project.assets if (a.format,a.width,a.height)==(asset.format,asset.width,asset.height)
+                       and self._asset_data[a.id]==data),None)
+        assets=list(self._project.assets);new_data=dict(self._asset_data)
+        if existing:asset=existing
+        else:
+            asset=replace(asset,id=uuid.uuid4().hex);assets.append(asset);new_data[asset.id]=data
+        layer=replace(layer,id=uuid.uuid4().hex,asset_id=asset.id)
+        self._change_resources(assets,[*self._project.layers,layer],new_data)
+        return layer
 
     def rename(self, new_name: str) -> None:
         self._project.rename(new_name)
