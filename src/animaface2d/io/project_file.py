@@ -2,7 +2,7 @@
 
 Versão 2 (Etapa 2): as imagens de origem ficam em assets/<id>.<ext>, dentro do próprio arquivo.
 Versão 1 (Etapa 1) continua sendo lida, sem imagens.
-Versão 3 acrescenta máscara e configuração facial na camada. Sem esses campos, mantém gravação v2.
+Versão 3 acrescenta máscara e configuração facial na camada. Versão 4 acrescenta aparência virtual. Sem dados novos, mantém gravação v2/v3.
 
 Leitura defensiva: nenhum arquivo é extraído para o disco. Tudo é lido em memória, com
 limites de tamanho e de quantidade, e cada entrada precisa ter um nome conhecido.
@@ -30,7 +30,7 @@ from animaface2d.core.errors import ProjectDataError, ProjectError
 from animaface2d.core.project import Project
 
 FORMAT_NAME = "af2d"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 FILE_EXTENSION = ".af2d"
 MANIFEST_NAME = "manifest.json"
 PROJECT_NAME = "project.json"
@@ -87,7 +87,7 @@ def save_project(
     target = Path(path)
     manifest = {
         "format": FORMAT_NAME,
-        "format_version": FORMAT_VERSION if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2,
+        "format_version": 4 if any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers) else (3 if any(layer.face_rig is not None or layer.mask is not None for layer in project.layers) else 2),
         "app": "AnimaFace2D",
         "app_version": __version__,
     }
@@ -142,6 +142,8 @@ def load_project_bundle(path: str | os.PathLike[str]) -> ProjectBundle:
                 raise ProjectFileError(f"Dados do projeto inválidos: {exc}") from exc
             if manifest["format_version"] < 3 and any(layer.face_rig is not None or layer.mask is not None for layer in project.layers):
                 raise ProjectFileError("Configuração facial ou máscara exige formato 3.")
+            if manifest["format_version"] < 4 and any(layer.face_rig and layer.face_rig.appearance is not None for layer in project.layers):
+                raise ProjectFileError("Aparência facial exige formato 4.")
             _check_asset_entries(names, project)
             asset_data = _read_assets(archive, infos, project)
     except ProjectFileError:

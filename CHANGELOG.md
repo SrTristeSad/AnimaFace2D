@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 23/12/2026 — composição facial e bancada de lip-sync
+- Composição 2D original de íris, pupila, esclera, pálpebras, cavidade oral, dentes/língua, recortados pela malha deformada; componentes opcionais para preservar a imagem original.
+- Ajuste de cores/tamanhos; olhar independente; arredondamento/alargamento labial; aparência persistente v4.
+- Reconhecimento fonético local PocketSphinx opcional; WAV mono/estéreo PCM, normalização a 16 kHz; visemas com timestamps, coarticulação, silêncio, correção manual e prévia por relógio do áudio.
+- Limitações: modelo EN-US, sem validação PT-BR, edição de visemas temporária, sem exportação ou timeline integrada.
+- Preservada leitura v1/v2/v3 e gravação na menor versão necessária. Testes de composição e lip-sync, incluindo fala sintetizada real.
+
 ## 23/12/2026 — recuperação e primeiro núcleo facial 2D
 - Recuperado o histórico do ZIP etapa2 (2); auditoria em AUDIT_2026-12-23.md.
 - Corrigido recorte interrompido pelo temporizador, erros de gravação, limites de leitura/gravação e de recursos, mapeamento de imagens inválidas.

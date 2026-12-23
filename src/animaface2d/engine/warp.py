@@ -9,6 +9,7 @@ from scipy.spatial import Delaunay, QhullError
 
 from animaface2d.core.errors import ProjectDataError
 from animaface2d.core.face import BOUNDARY, FaceRig, FacePose
+from animaface2d.engine.composition import compose
 
 
 class FaceMesh:
@@ -52,6 +53,9 @@ class FaceMesh:
         p[22,0] -= mouth_width * .09 * pose.smile
         p[24,0] += mouth_width * .09 * pose.smile
         p[23,1] -= mouth_height * .12 * pose.smile
+        p[22,0] += mouth_width * (.20*pose.mouth_round-.10*pose.mouth_wide)
+        p[24,0] -= mouth_width * (.20*pose.mouth_round-.10*pose.mouth_wide)
+        p[23,1] -= mouth_height*.35*pose.mouth_round
         p[6:10,1] -= max(.015, abs(p[11,1]-p[6,1])) * .6 * pose.brows
         for upper, lower, amount in ((11,13,pose.blink_left),(15,17,pose.blink_right)):
             middle = (p[upper]+p[lower])*.5
@@ -86,7 +90,7 @@ class FaceMesh:
         dest = self.deform(pose, intensity, source.width/source.height)
         original = source.convert("RGBA")
         if np.array_equal(dest, self.vertices):
-            return original
+            return compose(original,dest,pose,self.rig.appearance,intensity)
         size = np.array(original.size, dtype=np.float64)
         src, dst = self.vertices * size, dest * size
         premultiplied = original.convert("RGBa")
@@ -108,4 +112,4 @@ class FaceMesh:
             mask = Image.new("L", patch.size)
             ImageDraw.Draw(mask).polygon([tuple(q) for q in local], fill=255)
             result.paste(patch, (x0,y0), mask)
-        return result.convert("RGBA")
+        return compose(result.convert("RGBA"),dest,pose,self.rig.appearance,intensity)

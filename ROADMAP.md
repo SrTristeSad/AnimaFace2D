@@ -9,10 +9,10 @@ Ordem das etapas conforme a seção 34 do prompt-mestre. Cada etapa tem um crit�
 | 2 | Editor de imagens | **Em andamento; máscara manual funcionando** | Importa PNG, JPEG, BMP; aplica transformações não destrutivas; zoom e deslocamento |
 | 3 | Editor facial | **Parcial; fitting manual funcional** | Pontos editáveis; contornos; seleção; malha gerada; diagnóstico visual |
 | 4 | Motor de deformação | **Parcial; CPU com malha e prévia** | Triangulação, deformação, pesos, restrições; benchmark registrado; decisão de TD-003 |
-| 5 | Composição facial | Pendente | Olhos, íris, pupila, pálpebras, boca, dentes, língua, máscaras |
+| 5 | Composição facial | **Implementação básica testada; qualidade visual pendente** | Olhos, íris, pupila, pálpebras, boca, dentes, língua, máscaras |
 | 6 | Expressões e movimentos | Pendente | Parâmetros faciais; expressões; piscadas; cabeça; ombros; repouso |
-| 7 | Áudio | Pendente | Importa, reproduz, mostra forma de onda, grava, sincroniza com o relógio |
-| 8 | Lip sync | Pendente | Visemas gerados; movimento labial aplicado; Lips Editor; correções manuais |
+| 7 | Áudio | **Parcial; WAV e prévia Qt** | Importa, reproduz, mostra forma de onda, grava, sincroniza com o relógio |
+| 8 | Lip sync | **Parcial; reconhecimento local EN-US e editor de teste** | Visemas gerados; movimento labial aplicado; Lips Editor; correções manuais |
 | 9 | Timeline | Pendente | Trilhas, chaves, clipes, edição temporal, curvas, sincronização com o palco |
 | 10 | Face Puppet | Pendente | Controle pelo mouse; gravação como clipe; combinação com animações |
 | 11 | Auto Motion | Pendente | Análise acústica; perfis; movimentos automáticos; integração com a timeline |
@@ -54,6 +54,6 @@ Falta para fechar a etapa:
 
 ## Próxima etapa
 
-**Etapas 3/4 — fitting e núcleo 2D já iniciados.** Priorizar a composição facial da Etapa 5 e a melhora visual da malha; máscara manual entregue, modo automático e soft edge pendentes. Depois retomar a ordem da solicitação de 23/12.
+**Etapas 5/7/8:** composição inicial e sincronização labial demonstradas. Priorizar ajuste de qualidade em imagens reais, idioma português, armazenamento da trilha e áudio/microfone, expressões e integração timeline. Máscara automática e borda suave permanecem pendentes.
 
 As pendências de pesquisa de `CRAZYTALK_REFERENCE.md`, seção 5, continuam em paralelo. Só bloqueiam a Etapa 2 o que afeta a estrutura de máscara.

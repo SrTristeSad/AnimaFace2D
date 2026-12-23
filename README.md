@@ -6,16 +6,18 @@ Referência funcional: CrazyTalk 8 (Reallusion), apenas no recorte 2D. O projeto
 
 ## Estado
 
-**Recuperação + primeiro núcleo facial (23/12/2026).** O programa preserva o editor de imagens, corrige falhas de recorte/salvamento, permite editar máscara manual e configurar pontos faciais, com malha e prévia real da deformação 2D. Ainda não há animação por áudio, composição interna de olhos/boca, timeline ou exportação de vídeo. Não está pronto para venda. Consulte `DEVELOPMENT_STATUS.md` e `AUDIT_2026-12-23.md`.
+**Recuperação + primeiro núcleo facial (23/12/2026).** O programa preserva o editor de imagens, corrige falhas de recorte/salvamento, permite editar máscara manual e configurar pontos faciais, com malha e prévia real da deformação 2D. Agora há composição virtual e bancada de lip-sync para WAV PCM com reconhecimento fonético local opcional. Ainda faltam integração na timeline, gravação, exportação e validação PT-BR. Não está pronto para venda. Consulte `DEVELOPMENT_STATUS.md` e `AUDIT_2026-12-23.md`.
 
 ### Como testar os recursos novos
 1. Importe uma foto frontal ou desenho com Ctrl+I.
 2. Projeto > Editar máscara (Ctrl+Shift+M): oculte/restaure partes, ajuste o pincel e aplique. O original não é alterado.
 3. Projeto > Configurar rosto (Ctrl+Shift+F): arraste cada guia aos detalhes do rosto (não há reconhecimento automático). Teste os controles na prévia de deformação e salve a configuração.
 4. Salve o projeto e reabra; os pontos e máscara persistem. As poses de teste não são uma animação gravada.
-5. Ctrl+Z/Ctrl+Shift+Z desfaz/refaz a configuração/máscara aplicada.
+5. No fitting, clique em Olhos e boca virtuais para ativar componentes, configurar cores e tamanhos. Teste olhar, mandíbula e formas labiais.
+6. Para reconhecimento fonético, instale `pip install -e ".[lipsync]"`. Abra Testar lip-sync, importe WAV PCM (até 180 s), corrija visemas na tabela e teste a prévia. O modelo é EN-US. A trilha ainda é temporária.
+7. Ctrl+Z/Ctrl+Shift+Z desfaz/refaz a configuração/máscara aplicada.
 
-A prévia facial usa 512 px, fitting 768 px; os dados são normalizados na origem e o render do motor suporta resolução original com os ajustes existentes. Fotos/cartoon exigem ajuste manual e a malha inicial não sintetiza dentes ou globo ocular.
+A prévia facial usa 512 px, fitting 768 px; os dados são normalizados na origem e o render do motor suporta resolução original com os ajustes existentes. Fotos/cartoon exigem ajuste manual; os componentes virtuais são vetoriais e não fotorealistas.
 
 ## Executar em modo de desenvolvimento
 

@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+lipsync = ["pocketsphinx==5.0.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

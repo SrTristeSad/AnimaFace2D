@@ -29,7 +29,7 @@ Recursos que aparecem no prompt-mestre mas não têm correspondência no CT8 est
 | FP-006 | Auto Fit Anchor Points | CT8 Creating 2D Actor; CT7 Automatic Image Fitting | Sim | Parcial | Planejado |
 | FP-007 | Face Fitting | CT8 Creating 2D Actor | Sim | Parcial | Parcial (26 pontos manuais, malha visível, zoom e pan; sem escala/rotação de grupos) |
 | FP-008 | Specifying Face Orientation and Style | CT8 Creating 2D Actor; CT7 Face Orientation | Sim | Confirmado (CT7) | Planejado |
-| FP-009 | VividEye Technology for 2D Actors (olhos e dentes virtuais) | CT8 Creating 2D Actor; CT7 VividEye | Sim | Parcial | Planejado |
+| FP-009 | VividEye Technology for 2D Actors (olhos e dentes virtuais) | CT8 Creating 2D Actor; CT7 VividEye | Sim | Parcial | Parcial (olhos, boca e dentes virtuais próprios, sem biblioteca pronta) |
 | FP-010 | Mouth Settings | CT8 Creating 2D Actor; CT7 Mouth Settings (só o título; parâmetros não obtidos) | Sim | Parcial | Planejado |
 | FP-011 | Editing the Background Mask: pintar áreas indesejadas para mascarar; aplicar com OK | CT8 Editing the Background Mask | Sim | Confirmado | Testado (máscara manual de ocultação e restauração) |
 | FP-012 | Background Settings: cor sólida pelo painel Select Color, com sliders RGB, e opção Actor Only | CT7 Background Image; CT8 não localizado | Sim | Confirmado (CT7) | Planejado |
@@ -45,27 +45,27 @@ Recursos que aparecem no prompt-mestre mas não têm correspondência no CT8 est
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
-| FP-020 | Eyeball Transform: seleção de olho (Left, Right ou Both), alvo Iris ou White, Move e Scale | CT7 Eyeball Transform | Sim | Confirmado (CT7) | Planejado |
-| FP-021 | Eyeball Iris Color e Eyeball Whites | CT7 Colors of Eyeball | Sim | Confirmado (CT7) | Planejado |
+| FP-020 | Eyeball Transform: seleção de olho (Left, Right ou Both), alvo Iris ou White, Move e Scale | CT7 Eyeball Transform | Sim | Confirmado (CT7) | Parcial (olhar independente, tamanho da íris/pupila) |
+| FP-021 | Eyeball Iris Color e Eyeball Whites | CT7 Colors of Eyeball | Sim | Confirmado (CT7) | Testado (cores independentes, esclera, pupila) |
 | FP-022 | Eye Template Gallery (galeria de olhos) | CT6 Eye Template Gallery | Sim | Parcial (CT6) | Planejado |
-| FP-023 | Piscadas, direção do olhar, fechar e abrir | Prompt-mestre | Sim | Não confirmado | Parcial (pálpebras deformadas manualmente; sem globo ocular/piscada automática) |
+| FP-023 | Piscadas, direção do olhar, fechar e abrir | Prompt-mestre | Sim | Não confirmado | Parcial (pálpebras manuais, olhar independente, sem piscada automática) |
 
 ## Boca e sincronização labial
 
 | ID | Recurso original | Fonte | Aplicável 2D | Documentação | Implementação |
 |---|---|---|---|---|---|
 | FP-030 | Trilha Lips vinculada à trilha Voice | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
-| FP-031 | Lips Editor (aberto por duplo clique na trilha) | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
+| FP-031 | Lips Editor (aberto por duplo clique na trilha) | CT8 Animation Tracks (lips) | Sim | Confirmado | Parcial (bancada temporária de visemas editáveis) |
 | FP-032 | Criação de chaves labiais por duplo clique nas células | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-033 | Expressiveness (intensidade do movimento labial) | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
-| FP-034 | Visemas: B.M.P, EE, Ih, Ah, Oh, W_OO | CT8 Animation Tracks (lips) | Sim | Confirmado (lista possivelmente incompleta) | Planejado |
+| FP-034 | Visemas: B.M.P, EE, Ih, Ah, Oh, W_OO | CT8 Animation Tracks (lips) | Sim | Confirmado (lista possivelmente incompleta) | Parcial (11 formas próprias, incluindo repouso) |
 | FP-035 | Lip-sync constraint over the Auto Motion | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-036 | Arrastar e duplicar chaves labiais | CT8 Animation Tracks (lips) | Sim | Confirmado | Planejado |
 | FP-037 | Visemas adicionais do projeto (MBP, FV, L, dentais, arredondados, repouso) | Prompt-mestre | Sim | Não confirmado | Planejado |
 | FP-038 | Texto para fala (Converting Text to Speech) como uma das quatro formas de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado (método) | Planejado |
-| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Planejado |
+| FP-039 | Análise automática de fala para visemas | Prompt-mestre (Rhubarb como candidato) | Sim | Não confirmado no CT8 | Parcial (reconhecimento local EN-US testado, PT-BR não homologado) |
 | FP-040 | Gravação pelo microfone (Sound Recorder) como forma de adicionar voz | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
-| FP-041 | Importação de arquivos WAV, MP3, M4A e AIFF | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
+| FP-041 | Importação de arquivos WAV, MP3, M4A e AIFF | CT8 Adding Voice to a Character | Sim | Confirmado | Parcial (WAV PCM; outros formatos pendentes) |
 | FP-042 | Talking Scripts (ct7Script e CTS) | CT8 Adding Voice to a Character | Sim | Confirmado (nome) | Planejado |
 | FP-043 | Após gerar a voz, escolha do modo de carregamento: Idle Motion ou Auto Motion | CT8 Adding Voice to a Character | Sim | Confirmado | Planejado |
 | FP-044 | Vozes, velocidade, volume e tonalidade do texto para fala | Prompt-mestre; não encontrados no CT8 | Sim | Não confirmado | Planejado |

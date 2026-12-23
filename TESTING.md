@@ -1,5 +1,10 @@
 # Testes
 
+## Composição e lip-sync — 23/12/2026
+- Baseline de recuperação 528 testes. Etapa composição + primeiros testes: 537 aprovados; após coarticulação e pálpebra: 544 aprovados. Execução final com análise assíncrona: 545 aprovados, 1 aviso externo de depreciação, 13,11 s.
+- Testes novos: estilos inválidos, persistência v4, movimento independente de íris/alfa, boca/dentes, pálpebra, edição Qt, decodificação WAV/estéreo/resample, silêncio, rejeição WAV inválido, continuidade de fronteira, fonemas reais usando PocketSphinx e fala EN-US sintetizada por FFmpeg/libflite. Frase “hello my name is Alex”, duração 1,61 s, 16 segmentos incluindo repouso, CH, L, EH, M, AY, N, EY, Z, AE, K, S.
+- Qt offscreen em Linux; inspeção visual do fitting com olhos e boca (desenho sintético). Player Qt ligado ao cursor; saída audível, sincronismo em equipamento real, gravação, português, fotos reais variadas e Windows não homologados.
+
 ## Execução de recuperação — 23/12/2026
 Ambiente Linux x86_64, Python 3.12.16, PySide6 6.12.1, Pillow 13.0.0, NumPy 2.3.5, SciPy 1.17.0, pytest 9.2.0, Qt offscreen.
 - Baseline do ZIP: 501 aprovados em 11,18 s, 1 aviso de depreciação de anyio.

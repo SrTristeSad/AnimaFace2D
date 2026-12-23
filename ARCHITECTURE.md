@@ -1,5 +1,12 @@
 # Arquitetura
 
+## Composição e lip-sync — 23/12/2026
+- core/appearance.py: FaceAppearance validada, opcional no FaceRig, persistência v4. FacePose acrescenta direção do olhar por olho e formas labiais de arredondamento/alargamento.
+- engine/composition.py: composição pós-warp, contornos Catmull-Rom das feições deformadas, máscaras locais superamostradas, cor/íris/pupila, pele amostrada para pálpebras e cavidade/dentes/língua. Alfa do resultado da imagem original é preservado.
+- core/viseme.py: LipTrack imutável com segmentos temporais, mapa fonema→visema e interpolação de poses contínua.
+- io/lipsync.py: valida WAV PCM, reduz a mono/16 kHz, reconhece fonemas pelo PocketSphinx; dependência opcional. Sem fallback fictício.
+- ui/appearance_editor.py: configura aparência do fitting. ui/lipsync_dialog.py: edição temporária de visemas, análise QThread e prévia com relógio QMediaPlayer. Ainda não integra timeline ou persistência de áudio. Modelos/voz não são distribuídos no repositório.
+
 ## Implementação atual — 23/12/2026
 - core/face.py: FaceRig imutável com 26 pontos normalizados da imagem de origem, FacePose contínua e blend smoothstep; core/mask.py: traços imutáveis de máscara.
 - engine/warp.py: Delaunay em 2D, oito âncoras de borda, reamostragem afim por triângulo, RGBA premultiplicado, redução da intensidade se área assinada inverter/esticar. Não é triangulação restrita anatômica nem modelo 3D.

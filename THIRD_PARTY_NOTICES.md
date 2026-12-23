@@ -1,5 +1,8 @@
 # Avisos de terceiros
 
+## Dependência opcional — PocketSphinx
+PocketSphinx 5.0.4 instalado e testado como dependência opcional `[lipsync]`, não redistribuído no código. O wheel contém licença de redistribuição com condições, copyright Carnegie Mellon University (1999–2016); os modelos e demais dependências precisam de inventário e confirmação de licença para o pacote comercial. O FFmpeg/libflite foi usado apenas para gerar fala sintética no ambiente de teste, não foi incluído no repositório. O modelo incluído é EN-US.
+
 ## Atualização de 23/12/2026
 NumPy 2.3.5 e SciPy 1.17.0 foram usados no ambiente de testes; adicionados como dependências em pyproject.toml (numpy>=1.26, scipy>=1.11). Metadados instalados exibem avisos de direitos autorais e licença BSD com redistribuição condicionada. Não foram copiadas bibliotecas para o repositório. Para distribuição, ainda é necessário inventariar os componentes compilados incluídos nos wheels (BLAS, runtime etc.), respectivos textos de licença e PySide6/Pillow. Nenhum binário Windows está sendo distribuído nesta etapa.
 

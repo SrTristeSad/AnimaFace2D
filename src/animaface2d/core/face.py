@@ -1,11 +1,12 @@
 """Controles faciais em coordenadas normalizadas da imagem original, somente 2D."""
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from math import hypot
 from typing import Any
 
 from animaface2d.core.errors import ProjectDataError
+from animaface2d.core.appearance import FaceAppearance
 
 Point = tuple[float, float]
 
@@ -34,7 +35,11 @@ BOUNDARY = ((0., 0.), (.5, 0.), (1., 0.), (1., .5),
 class FaceRig:
     points: tuple[Point, ...] = tuple((x, y) for _, x, y in LANDMARKS)
 
+    appearance: FaceAppearance | None = None
+
     def __post_init__(self):
+        if self.appearance is not None and not isinstance(self.appearance,FaceAppearance):
+            raise ProjectDataError("Aparência facial inválida.")
         if not isinstance(self.points, tuple) or len(self.points) != len(NAMES):
             raise ProjectDataError("Quantidade de pontos faciais inválida.")
         for i, p in enumerate(self.points):
@@ -50,10 +55,10 @@ class FaceRig:
             raise ProjectDataError("Ponto facial desconhecido.")
         points = list(self.points)
         points[index] = point
-        return FaceRig(tuple(points))
+        return replace(self,points=tuple(points))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"points": [list(p) for p in self.points]}
+        return {"points": [list(p) for p in self.points], **({"appearance":self.appearance.to_dict()} if self.appearance is not None else {})}
 
     @classmethod
     def from_dict(cls, data: Any) -> FaceRig:
@@ -62,7 +67,7 @@ class FaceRig:
         raw = data["points"]
         if len(raw) != len(NAMES) or any(not isinstance(p, list) or len(p) != 2 for p in raw):
             raise ProjectDataError("Pontos faciais inválidos.")
-        return cls(tuple(tuple(p) for p in raw))
+        return cls(tuple(tuple(p) for p in raw), FaceAppearance.from_dict(data["appearance"]) if "appearance" in data else None)
 
 @dataclass(frozen=True)
 class FacePose:
@@ -73,11 +78,17 @@ class FacePose:
     blink_right: float = 0.
     turn: float = 0.
     tilt: float = 0.
+    gaze_left_x: float = 0.
+    gaze_left_y: float = 0.
+    gaze_right_x: float = 0.
+    gaze_right_y: float = 0.
+    mouth_round: float = 0.
+    mouth_wide: float = 0.
 
     def __post_init__(self):
         for field in fields(self):
             v = getattr(self, field.name)
-            low = 0 if field.name in ("mouth_open", "blink_left", "blink_right") else -1
+            low = 0 if field.name in ("mouth_open", "blink_left", "blink_right","mouth_round","mouth_wide") else -1
             if not isinstance(v, (float, int)) or isinstance(v, bool) or not low <= v <= 1:
                 raise ProjectDataError(f"Intensidade inválida: {field.name}.")
 

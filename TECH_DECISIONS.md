@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## TD-019 — Composição vetorial 2D
+**Status:** operacional em fitting e render. Contornos próprios interpolados pelos quatro pontos de cada olho/boca, recorte por alfa e componentes rasterizados sob demanda. Olhos e boca são opt-in; pose neutra conserva a origem quando desativados. A versão 4 do projeto protege os campos de aparência contra perda por leitores antigos. Não há reconstrução 3D. A aparência ainda exige calibragem em fotos e estilos variados; pálpebras usam aproximação 2D de cor local.
+
+## TD-020 — Análise fonética offline inicial
+**Status:** parcial, testada em WAV de inglês sintetizado. PocketSphinx 5.0.4 é opção instalável via extra lipsync; não substitui a avaliação de Rhubarb em TD-005. Modelo acústico en-us e LM fonético incluídos pelo pacote, sem API. A escolha foi motivada pela disponibilidade de wheel Python 3.12 neste ambiente e reconhecimento de fonemas demonstrado. Validação PT-BR e eventual modelagem local de outro idioma pendentes. Limites: WAV PCM 180 s/96 MB, mono/estéreo, 8–96 kHz. Segmentos são editáveis na bancada, ainda não persistentes.
+
 ## TD-017 — Primeira malha facial e fitting (23/12/2026)
 **Status:** implementada como etapa inicial, qualidade visual e desempenho final pendentes. Mantém TD-004: Delaunay SciPy, matrizes NumPy, transformação afim Pillow (CPU). Usa triangulação não restrita com borda ancorada e limite de razão de área assinada 0,16–5; reduz intensidade por backoff, sem ocultar limitações. Não garante ausência de todos os artefatos. Coordenadas absolutas normalizadas na imagem original, reamostragem em RGBA premultiplicado, pose neutra preserva pixels. Rotação leva em conta a proporção da imagem. Fitting depende da configuração manual, 26 pontos sem autodetecção. TD-003 segue proposta; benchmark do núcleo em 512² adequado para prévia inicial, resolução maior e hardware real ainda precisam de avaliação.
 

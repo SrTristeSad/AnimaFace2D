@@ -1,11 +1,12 @@
 """Editor de fitting manual e prévia de movimentos, sem modificar a imagem original."""
 from __future__ import annotations
 
+from dataclasses import replace
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QComboBox, QFormLayout, QHBoxLayout,
-    QLabel, QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget,
+    QLabel, QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget, QScrollArea,
 )
 
 from animaface2d.core.errors import ProjectError
@@ -81,6 +82,9 @@ class FaceEditorDialog(QDialog):
         ("brows","Sobrancelhas",-100), ("blink_left","Pálpebra E",0),
         ("blink_right","Pálpebra D",0), ("turn","Virada aparente",-100),
         ("tilt","Inclinação",-100),
+        ("gaze_left_x","Olhar E horizontal",-100),("gaze_left_y","Olhar E vertical",-100),
+        ("gaze_right_x","Olhar D horizontal",-100),("gaze_right_y","Olhar D vertical",-100),
+        ("mouth_round","Arredondar lábios",0),("mouth_wide","Alargar lábios",0),
     )
 
     def __init__(self, controller, layer, error_log, parent=None):
@@ -104,6 +108,10 @@ class FaceEditorDialog(QDialog):
         reset = QPushButton("Restaurar pontos iniciais")
         reset.clicked.connect(self._reset_rig)
         bar.addWidget(reset)
+        appearance=QPushButton("Olhos e boca virtuais…")
+        appearance.clicked.connect(self._appearance)
+        bar.addWidget(appearance)
+        sync=QPushButton("Testar lip-sync…");sync.clicked.connect(self._lip_sync);bar.addWidget(sync)
         bar.addStretch()
         layout.addLayout(bar)
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -121,7 +129,8 @@ class FaceEditorDialog(QDialog):
         split.addWidget(right)
         split.setSizes([500,500])
         layout.addWidget(split, 1)
-        controls = QFormLayout()
+        control_widget=QWidget()
+        controls = QFormLayout(control_widget)
         self.sliders = {}
         for key, label, low in self.CONTROLS + (("intensity","Intensidade geral",0),):
             slider = QSlider(Qt.Orientation.Horizontal)
@@ -130,7 +139,8 @@ class FaceEditorDialog(QDialog):
             slider.valueChanged.connect(self._render)
             self.sliders[key] = slider
             controls.addRow(label, slider)
-        layout.addLayout(controls)
+        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(control_widget);scroll.setMaximumHeight(230)
+        layout.addWidget(scroll)
         self.status = QLabel("Valores de teste não são salvos como animação.")
         layout.addWidget(self.status)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -157,8 +167,20 @@ class FaceEditorDialog(QDialog):
         self.fitting.update()
 
     def _reset_rig(self):
-        self.rig = FaceRig()
+        self.rig = replace(FaceRig(),appearance=self.rig.appearance)
         self._update_mesh()
+
+    def _lip_sync(self):
+        from animaface2d.ui.lipsync_dialog import LipSyncDialog
+        dlg=LipSyncDialog(self.controller,self.rig,self.preview_source,self.error_log,self)
+        dlg.exec()
+
+    def _appearance(self):
+        from animaface2d.ui.appearance_editor import AppearanceDialog
+        dlg=AppearanceDialog(self.rig.appearance,self)
+        if dlg.exec():
+            self.rig=replace(self.rig,appearance=dlg.appearance)
+            self._update_mesh()
 
     def _move(self,index,point):
         try:

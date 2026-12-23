@@ -1,5 +1,12 @@
 # Estado do desenvolvimento
 
+## Continuação de 23/12/2026 — composição e primeiros visemas
+A composição facial básica está operacional: olhos e boca virtuais ativáveis separadamente, cores individuais da íris, esclera/pupila, tamanhos, olhar horizontal/vertical por olho, pálpebras com máscara e fechamento, cavidade oral e dentes/língua configuráveis. As formas vetoriais originais são recortadas pelos pontos deformados, não por substituição de sprites preexistentes. O rig novo salva aparência em formato v4; v1–v3 continuam legíveis.
+
+Etapas 7/8 iniciadas em paralelo por pedido do responsável: análise de WAV PCM local com PocketSphinx 5.0.4, modelo EN-US, 11 formas de visema contando repouso, fonemas com timestamps, coarticulação suave, pausas, tabela corrigível e bancada com reprodução Qt Multimedia. A análise roda em QThread; a trilha é temporária nesta bancada, ainda não integrada ao projeto/timeline. Não promete precisão em português, nem substitui validação com falantes reais. Sem microfone, MP3 ou modos Talk/Listen automáticos ainda.
+
+Próximo: aprimorar fitting e composição em fotos/anime, testar português com motor/modelo adequado, persistir o áudio e os visemas na timeline, áudio/microfone e expressões/auto motion. Windows e distribuição continuam pendentes.
+
 ## Atualização de 23/12/2026 (prevalece sobre histórico abaixo)
 - **Etapa 2:** editor de imagens preservado e corrigido; máscara manual funcional, persistida e reversível. Pendente suavidade de borda, modo automático e integração otimizada para imagens enormes.
 - **Etapas 3 e 4, iniciadas em conjunto:** fitting manual e malha 2D funcional, 26 landmarks + 8 âncoras, Delaunay com 58 triângulos no guia padrão. Preview separado da origem; sliders reais de mandíbula, sorriso/tristeza, sobrancelhas, pálpebras esquerda/direita, virada e inclinação aparente. Intensidade e interpolação smoothstep no núcleo. Sem detecção automática, fitting detalhado, restrições anatômicas ou composição virtual dos olhos/boca. A deformação ainda estica a textura da boca: não é lip-sync.
