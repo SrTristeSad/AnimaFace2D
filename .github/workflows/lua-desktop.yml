@@ -91,10 +91,24 @@ jobs:
           ./native/package-windows.ps1 -Runtime "$pwd/love-runtime/love-11.5-win64"
           Smoke "$pwd/dist-lua/AnimaFace2D.exe" @('--headless-test',"`"$pwd/fused-headless-smoke.txt`"") "$pwd/fused-headless-smoke.txt"
           Compress-Archive -Path dist-lua/* -DestinationPath AnimaFace2D-Lua-0.2.0-windows-x64.zip -Force
+      - name: Prepare software OpenGL for virtual Windows runner only
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z' -OutFile mesa-qa.7z
+          if ((Get-FileHash mesa-qa.7z -Algorithm SHA256).Hash -ne 'C84F03AB5732298821E9D72C9D459F5301A1F1A98CE9A195F0E5FABFC8056D08') { throw "Hash Mesa QA inválido" }
+          7z x mesa-qa.7z -omesa-qa -y
+          if ($LASTEXITCODE -ne 0) { throw "Extração Mesa falhou" }
+          $gl = Get-ChildItem mesa-qa -Recurse -Filter opengl32.dll | Where-Object { $_.Directory.FullName -match '(x64|x86_64|amd64)' } | Select-Object -First 1
+          if (!$gl) { throw "Driver OpenGL x64 ausente" }
+          Copy-Item "$($gl.Directory.FullName)/*.dll" love-runtime/love-11.5-win64 -Force
+          Copy-Item "$($gl.Directory.FullName)/*.dll" dist-lua -Force
+          # The portable ZIP was created BEFORE copying these QA-only DLLs.
       - name: Test real Windows graphics
         shell: pwsh
         env:
           ALSOFT_DRIVERS: 'null'
+          GALLIUM_DRIVER: llvmpipe
+          LIBGL_ALWAYS_SOFTWARE: 'true'
         run: |
           $source = (Resolve-Path desktop).Path
           $p = Start-Process -FilePath "$pwd/love-runtime/love-11.5-win64/lovec.exe" -ArgumentList @("`"$source`"",'--self-test',"`"$pwd/lua-smoke.txt`"") -RedirectStandardOutput "$pwd/lua-smoke.txt.stdout.log" -RedirectStandardError "$pwd/lua-smoke.txt.stderr.log" -PassThru
