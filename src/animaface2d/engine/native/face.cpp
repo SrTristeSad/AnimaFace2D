@@ -1,7 +1,9 @@
 // AnimaFace2D: original 2D CPU skinning and texture sampler, C++17.
-// No external runtime libraries beyond CPython and the standard C++ runtime.
+// Standalone C ABI for LuaJIT; the legacy CPython adapter is compiled separately.
+#ifndef AF_STANDALONE
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -24,6 +26,7 @@ double cross(Point a,Point b) noexcept {return a.x*b.y-a.y*b.x;}
 double area(const Points& p, Tri t) noexcept {return cross(p[t.b]-p[t.a],p[t.c]-p[t.a]);}
 bool same(Point a,Point b) noexcept {return a.x==b.x && a.y==b.y;}
 bool valid(Point p) noexcept {return std::isfinite(p.x)&&std::isfinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;}
+#ifndef AF_STANDALONE
 struct Buffer {
     Py_buffer view{};
     ~Buffer(){if(view.obj)PyBuffer_Release(&view);}
@@ -59,7 +62,9 @@ bool tris_from(const Buffer& buf,Triangles& t,int& count,const Points& p){
     }
     return true;
 }
+#endif
 struct Pose {double open,smile,brows,blink_l,blink_r,turn,tilt,round,wide;};
+#ifndef AF_STANDALONE
 bool pose_from(PyObject* o, Pose& p){
     if(!PyTuple_Check(o)||PyTuple_GET_SIZE(o)!=9){PyErr_SetString(PyExc_ValueError,"Invalid pose length");return false;}
     double values[9];
@@ -74,6 +79,7 @@ bool pose_from(PyObject* o, Pose& p){
     p={values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8]};
     return true;
 }
+#endif
 Points deform_points(const Points& original,const Triangles& tris,int count,Pose pose,double intensity,double aspect) noexcept{
     Points p=original;
     const double mw=std::max(.01,std::abs(p[24].x-p[22].x));
@@ -125,6 +131,7 @@ Points deform_points(const Points& original,const Triangles& tris,int count,Pose
     }
     return original;
 }
+#ifndef AF_STANDALONE
 PyObject* deform(PyObject*,PyObject* args){
     PyObject *vertices,*triangles,*pose;
     double intensity,aspect;
@@ -138,6 +145,7 @@ PyObject* deform(PyObject*,PyObject* args){
     return PyBytes_FromStringAndSize(reinterpret_cast<const char*>(result.data()),sizeof(result));
 }
 
+#endif
 using Byte=std::uint8_t;
 inline Byte rounded(double x) noexcept {return static_cast<Byte>(std::clamp(x+.5,0.,255.));}
 inline void sample(const Byte* src,Byte* dst,int width,int height,double x,double y) noexcept {
@@ -204,6 +212,7 @@ void raster(const Byte* source,Byte* result,int width,int height,const Points& s
         }
     }
 }
+#ifndef AF_STANDALONE
 PyObject* warp(PyObject*,PyObject* args){
     PyObject *pixels,*vertices,*destination,*triangles;int width,height;
     if(!PyArg_ParseTuple(args,"OOOOii",&pixels,&vertices,&destination,&triangles,&width,&height))return nullptr;
@@ -234,3 +243,68 @@ PyMethodDef methods[]={{"deform",deform,METH_VARARGS,"Deform normalized 2D verti
 PyModuleDef module={PyModuleDef_HEAD_INIT,"_face_native","Original native 2D facial motor.",-1,methods,nullptr,nullptr,nullptr,nullptr};
 }
 PyMODINIT_FUNC PyInit__face_native(){return PyModule_Create(&module);}
+#else
+} // namespace
+#include "../../../../native/face_api.h"
+
+namespace {
+bool read_mesh(const double* vertices, int vertex_len, const int32_t* indices,
+               int index_len, Points& points, Triangles& triangles, int& count) noexcept {
+    if (!vertices || !indices || vertex_len != point_count*2 || index_len <= 0 ||
+        index_len%3 || index_len/3 > max_triangles) return false;
+    for (int i=0;i<point_count;++i) {
+        points[i]={vertices[i*2],vertices[i*2+1]};
+        if(!valid(points[i])) return false;
+    }
+    count=index_len/3;
+    for(int i=0;i<count;++i) {
+        Tri t={indices[i*3],indices[i*3+1],indices[i*3+2]};
+        if(t.a<0||t.a>=point_count||t.b<0||t.b>=point_count||t.c<0||t.c>=point_count ||
+           std::abs(area(points,t))<1e-9) return false;
+        triangles[i]=t;
+    }
+    return true;
+}
+}
+extern "C" {
+int af_version() {return 1;}
+int af_deform(const double* vertices,int vertex_len,const int32_t* indices,int index_len,
+              const double* controls,int controls_len,double intensity,double aspect,double* out,int out_len) {
+    Points p;Triangles t;int n;
+    if (!controls || controls_len!=9 || !out || out_len!=point_count*2 ||
+        !std::isfinite(intensity)||intensity<0||intensity>1||!std::isfinite(aspect)||aspect<=0 ||
+        !read_mesh(vertices,vertex_len,indices,index_len,p,t,n)) return 0;
+    for (int i=0;i<9;++i) {
+        double min=(i==0||i==3||i==4||i==7||i==8)?0.:-1.;
+        if(!std::isfinite(controls[i])||controls[i]<min||controls[i]>1) return 0;
+    }
+    Pose pose={controls[0],controls[1],controls[2],controls[3],controls[4],controls[5],controls[6],controls[7],controls[8]};
+    auto result=deform_points(p,t,n,pose,intensity,aspect);
+    for(int i=0;i<point_count;++i){out[2*i]=result[i].x;out[2*i+1]=result[i].y;}
+    return 1;
+}
+int af_warp(const uint8_t* source,size_t source_len,const double* vertices,const double* destination,
+            int vertex_len,const int32_t* indices,int index_len,int width,int height,uint8_t* out,size_t out_len) {
+    Points p,d;Triangles t;int n;
+    if(!source||!destination||!out||source==out||width<2||height<2||
+       static_cast<uint64_t>(width)*height>64000000 || !read_mesh(vertices,vertex_len,indices,index_len,p,t,n)) return 0;
+    size_t bytes=static_cast<size_t>(width)*height*4;
+    if(source_len!=bytes||out_len!=bytes) return 0;
+    for(int i=0;i<point_count;++i){d[i]={destination[i*2],destination[i*2+1]};if(!valid(d[i]))return 0;}
+    for(int i=0;i<n;++i){double ratio=area(d,t[i])/area(p,t[i]);if(!(ratio>=.16&&ratio<=5.)) return 0;}
+    std::memcpy(out,source,bytes);
+    raster(source,out,width,height,p,d,t,n);
+    return 1;
+}
+uint32_t af_crc32(const uint8_t* bytes,size_t len) {
+    static const auto table=[](){
+        std::array<uint32_t,256> t{};
+        for(uint32_t i=0;i<256;++i){uint32_t c=i;for(int j=0;j<8;++j)c=(c&1)?(c>>1)^0xedb88320u:c>>1;t[i]=c;}
+        return t;
+    }();
+    uint32_t c=0xffffffffu;
+    for(size_t i=0;i<len;++i)c=table[(c^bytes[i])&255]^(c>>8);
+    return c^0xffffffffu;
+}
+}
+#endif

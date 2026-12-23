@@ -146,3 +146,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Atualização do pin PocketSphinx 5.1.1 devido a CVE-2026-54559; revisão do aviso residual Pillow e análise Bandit.
 - Alternativa eSpeak NG CLI local à biblioteca GPL de desenvolvimento; modelo PT padrão em pacote congelado. FFmpeg permanece externo.
 - Correções identificadas na primeira CI Windows Server: liberação síncrona dos recursos de reprodução, encerramento seguro do encoder e fixture inglesa sem depender de Flite.
+
+## 0.2.0 — Prévia da interface Lua (23/12/2026)
+- C ABI standalone C++17 usada via LuaJIT FFI; sem Python no runtime Lua; adaptador legado mantido.
+- Encaixe em três etapas, guias agrupadas, escala/rotação, ajuste fino, espelho, zoom/pan, histórico.
+- Prévia facial, sete expressões, componentes virtuais básicos, projetos .af2d, WAV/gravador, chaves e visemas manuais, PNG.
+- Novo workflow de smoke LÖVE e build portátil; não substitui integralmente 0.1.1. Pendências documentadas.

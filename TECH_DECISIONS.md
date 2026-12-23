@@ -307,3 +307,7 @@ Escolhido PyInstaller onedir (DLLs Qt separadas, sem UPX) e Inno Setup por usuá
 
 ## 0.1.1 — C++17 no caminho crítico facial
 Migração incremental, sem duplicar editor/timeline ou trocar o formato de projetos. CPython C API, sem biblioteca de ligação adicional; MSVC no Windows e GCC/Clang nas outras plataformas. A referência Python serve como oráculo de geometria e renderização. A amostragem nova não promete igualdade pixel a pixel nas bordas. Não há dependência de GPU, 3D, Rust ou serviços externos.
+
+## TD — migração aprovada pelo responsável (0.2.0)
+
+Lua/LÖVE 11.5 para a interface nova, C++17 via LuaJIT FFI para a geometria e rasterizador. Sem Python no executável novo. Preservar o código 0.1.1 e seus testes até validar paridade, evitando exclusão destrutiva. Encaixe em três passos e transformações por região sobre a imagem original; sem copiar interface ou conteúdo proprietário. Native Windows dialogs, leitura UTF-8 e gravação atômica. Sem dependência de execução online.

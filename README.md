@@ -4,7 +4,11 @@ Software desktop de animação facial 2D. Transforma uma imagem estática, como 
 
 Referência funcional: CrazyTalk 8 (Reallusion), apenas no recorte 2D. O projeto não usa código, recursos gráficos ou pacotes proprietários da Reallusion.
 
-## Estado
+## Interface Lua / C++ — prévia 0.2.0
+
+Novo aplicativo desktop com LÖVE 11.5 e motor C++ independente, sem Python no runtime. Encaixe orientado por regiões, alças de transformação, ajuste fino opcional e prévia facial. Consulte [desktop/README.md](desktop/README.md) para execução e limites reais da migração. O código anterior continua preservado para evitar perda de funcionalidades enquanto a paridade da interface Lua é construída.
+
+## Estado (edição legada)
 
 **Recuperação + primeiro núcleo facial (23/12/2026).** O programa preserva o editor de imagens, corrige falhas de recorte/salvamento, permite editar máscara manual e configurar pontos faciais, com malha e prévia real da deformação 2D. Agora há composição virtual e bancada de lip-sync para WAV PCM com reconhecimento fonético local opcional. Timeline, gravação, PT-BR experimental, movimentos, clipes, Direção Facial e exportação local estão implementados; a homologação em Windows e com fala natural continua pendente. Não está pronto para venda. Consulte `DEVELOPMENT_STATUS.md` e `AUDIT_2026-12-23.md`.
 

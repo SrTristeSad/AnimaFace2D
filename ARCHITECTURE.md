@@ -143,3 +143,7 @@ Ver `TECH_DECISIONS.md`, TD-006. A camada `io.project` valida a versão do forma
 ## Núcleo facial nativo (0.1.1)
 
 `FaceMesh` preserva a interface e os dados normalizados. A triangulação Delaunay continua no SciPy; a extensão CPython C++17 `engine/_face_native` recebe buffers imutáveis dos 34 vértices e até 64 triângulos. Calcula as poses e o recuo de intensidade contra inversão/expansão da malha; rasteriza por linhas em RGBA com interpolação bilinear de alfa pré-multiplicado e caminho rápido opaco. Aloca um buffer de saída por render e libera o GIL durante a rasterização. Composição virtual, ajustes, timeline, projetos, áudio e Qt permanecem na camada Python. A extensão é obrigatória no executável distribuído; a referência Python permanece disponível para comparação e desenvolvimento a partir do fonte. O formato de projeto não mudou.
+
+## Interface Lua 0.2.0 (prévia)
+
+Uma única implementação C++ de deformação/rasterização permanece em `src/animaface2d/engine/native/face.cpp`: com AF_STANDALONE usa C ABI sem CPython; sem esse define constrói o adaptador legado para regressão. A ABI tem comprimentos explícitos, validação RGBA, CRC32 e funções de arquivo Unicode/rename atômico. `desktop/af/rig.lua` usa Delaunay Bowyer-Watson, valida a cobertura de 58 triângulos e controla grupos e histórico. `desktop/main.lua` é a interface LÖVE; módulos isolam render, pose, WAV e ZIP/JSON. Nenhuma dependência Python no runtime/bundle Lua. Dados anteriores preservados em ZIP, com avisos explícitos para recursos não visualizados.

@@ -203,3 +203,7 @@ Segunda execução confirmada: 649/649 testes em cada Windows Server 2022 e 2025
 
 ### Núcleo C++17 (0.1.1)
 Deformação regional, geometria de cabeça 2D, proteção da malha e reamostragem RGBA migradas. UI, triangulação, composição virtual e serviços existentes preservados. Benchmark sintético de 1024 px: 11,77 → 48,15 FPS; pico RSS 74,22 → 73,36 MiB. O ganho observado é principalmente CPU, não memória. Consulte TESTING.md. O novo workflow precisa concluir compilação e smoke do instalador; não substitui testes em Windows 10/11 cliente, uso prolongado ou fotos reais.
+
+### Prévia 0.2.0 — migração Lua
+
+Feito: ligação C ABI sem Python, encaixe visual por grupos e pontos, histórico de guias, prévia nativa, componentes virtuais básicos, ZIP .af2d, WAV/microfone, modos/visemas e chaves manuais, exportação PNG. Não retirar a versão anterior nem anunciar distribuição comercial. Pendências: paridade de máscaras/ajustes, fonemas PT offline, edição completa de timeline/clipes/direção, bibliotecas, recuperação e exportação avançada. Nova CI Linux/Windows 2022/2025 executa LÖVE real e empacotamento portátil. Ver desktop/README.md e TESTING.md.

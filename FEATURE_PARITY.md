@@ -213,3 +213,7 @@ Contagem derivada desta matriz na data de criação. Atualizar a cada etapa.
 
 ### Atualização do motor (0.1.1)
 Os recursos de deformação e movimentos da malha 2D utilizam o novo caminho C++ sem mudança de contrato dos projetos. Preservação verificada por regressão e novos testes de paridade geométrica, alfa e composição; não constitui aprovação de fidelidade fotográfica nem altera a classificação de recursos ausentes.
+
+### Interface Lua — estado separado da edição legada (0.2.0)
+
+FP-001/007: novo fluxo de encaixe em três etapas, escala/rotação/posição por grupo, ajuste individual, espelhamento, zoom/pan e prévia. Testes automatizados de lógica e C ABI locais aprovados; smoke gráfico LÖVE em CI. Expressões, olhos/boca virtuais, reprodução WAV, edição manual de visemas/chaves e PNG implementados no novo caminho. Paridade ainda **parcial**: demais recursos da edição anterior preservados como código e metadados, não equivalem a funcionalidades completas no executável Lua. Lista de pendências em desktop/README.md.

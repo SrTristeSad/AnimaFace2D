@@ -1,0 +1,25 @@
+package.path="desktop/?.lua;desktop/?/init.lua;"..package.path
+local R=require("af.rig")
+local H=require("af.history")
+local n=0
+local function test(name,f)f();n=n+1;print("PASS "..name)end
+test("default 58 triangles",function() local m=assert(R.mesh(R.default()));assert(#m.triangles==58 and #m.points==34)end)
+test("group translation retains relative shape",function()
+ local p=R.default();local q=assert(R.transform(p,1,.02,.03,1,1,0,1,false));for i=1,26 do assert(math.abs(q[i][1]-p[i][1]-.02)<1e-10)end;assert(R.mesh(q))
+end)
+test("group resize, rotate and non-square image",function()
+ local q=assert(R.transform(R.default(),5,0,0,1.15,1.5,.1,2,false));assert(R.mesh(q))
+end)
+test("mirror eyes",function()
+ local p=R.default();local q=assert(R.transform(p,5,.02,.01,1,1,0,1,true));assert(math.abs(q[17][1]-p[17][1]+.02)<1e-10);assert(math.abs(q[17][2]-p[17][2]-.01)<1e-10)
+end)
+test("reject out of bounds and duplicates",function()
+ local p=R.default();assert(not R.movePoint(p,1,-.5,.3,false));assert(not R.movePoint(p,1,p[2][1],p[2][2],false))
+end)
+test("undo redo snapshot",function()
+ local p=R.default();local h=H.new(R.copy,p);h:commit(assert(R.movePoint(p,1,.22,.32,false)));assert(h:back() and h.value[1][1]==p[1][1]);assert(h:forward() and h.value[1][1]==.22)
+end)
+test("300 edited rigs preserve topology",function()
+ math.randomseed(1105);for i=1,300 do local p=R.default();for j=1,26 do p[j][1]=p[j][1]+(math.random()-.5)*.014;p[j][2]=p[j][2]+(math.random()-.5)*.014 end;assert(R.mesh(p))end
+end)
+print(n.." Lua rig tests passed")

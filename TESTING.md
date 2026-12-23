@@ -316,3 +316,8 @@ Suite de regressão exige o módulo compilado na CI via `ANIMAFACE_REQUIRE_NATIV
 Execução final local: **671 aprovados, nenhum reprovado ou ignorado**, 24,08 s; um aviso externo de compatibilidade futura do anyio. Incluiu os modelos e amostras de fala PT/EN existentes. O teste de atualização do brilho passou a aguardar a condição com prazo limitado, em vez de depender de uma espera fixa do Qt.
 
 Revisão adicional do rasterizador: limitar o parâmetro de interseção da aresta evita extrapolações no caso de linhas quase horizontais admitidas pela tolerância. Regressão inteira repetida: 671 aprovados (23,62 s), teste de caso-limite nativo aprovado e stress ASan/UBSan repetido sem diagnósticos.
+
+## Prévia Lua 0.2.0
+Local Linux: `texlua desktop/tests/rig_test.lua` (7 testes e 300 rigs perturbados); `texlua desktop/tests/core_test.lua` (5 testes JSON/ZIP/WAV/poses/limite de imagem); todos os arquivos Lua analisados por texluac. `sh native/build.sh` cria a biblioteca C ABI standalone. Harness C++ com ASan/UBSan, 1.000 renders determinísticos, entradas inválidas, CRC32, gravação/leitura atômica: aprovado com ASAN_OPTIONS=detect_leaks=0 (LeakSanitizer não é suportado sob ptrace no host). Não equivale a ausência de vazamentos. O host não possui LÖVE/LuaJIT; a CI executará os mesmos testes lógicos em LuaJIT e um smoke gráfico real: importar imagem sintética, arrastar guias, undo/redo, raster, exportar PNG, salvar/abrir projeto com WAV/visema e renderizar screenshots. Windows também testa executável fused. Não há homologação manual do novo editor, microfone físico ou fala natural.
+
+Regressão do adaptador legado após separação da ABI: 671 testes aprovados em 24,00 s, um aviso externo anyio. Nenhum código legado removido.

@@ -49,3 +49,6 @@ No commit 8a706e7, os dois runners Server passaram 649 testes sem falhas; o buil
 
 ### Versão 0.1.1 — motor nativo
 O build Windows compila o módulo C++17 com MSVC antes do PyInstaller e verifica explicitamente sua importação. Smoke testa uma pose não neutra no executável empacotado/instalado. Artefato de avaliação esperado: `AnimaFace2D-0.1.1-windows-x64-Setup.exe`; somente considerar gerado após aprovação da execução correspondente. As restrições comerciais e de homologação acima continuam aplicáveis.
+
+### Lua 0.2.0 (portátil de avaliação)
+O workflow Lua desktop and C++ native QA compila C ABI com MSVC, verifica SHA-256 do ZIP oficial LÖVE 11.5, executa smoke de fonte/compilado e gera ZIP portátil apenas em caso de sucesso. Executável fused AnimaFace2D.exe com DLLs ao lado, sem runtime Python. O instalador anterior é legado; o novo build não é comercial nem substitui todos os recursos do anterior.

@@ -67,3 +67,6 @@ Phonemizer GPLv3+ e biblioteca eSpeak GPL não entram no executável de avaliaç
 
 ### Núcleo C++17
 Implementação original do projeto, sem nova biblioteca de terceiros em tempo de execução além do runtime padrão do compilador e CPython já utilizado. Setuptools é ferramenta de build, não nova dependência funcional do aplicativo. Mantêm-se os avisos e pendências de distribuição já registrados.
+
+### Interface Lua prévia 0.2.0
+O build utiliza o ZIP oficial LÖVE 11.5 x64 (licença zlib/libpng), runtime LuaJIT e dependências incluídas pela distribuição oficial. O script portátil conserva os avisos e DLLs oficiais presentes no ZIP. O motor C++ é original; a embalagem não contém CPython, Qt ou Pillow. Nenhuma autorização de comercialização é inferida desta mudança: revisar inventário do ZIP/runtime e avisos antes de venda.

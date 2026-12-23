@@ -1,0 +1,89 @@
+name: Lua desktop and C++ native QA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lua-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install LÖVE and LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y love luajit xvfb xauth
+          love --version
+      - name: Lua logic and native sanitizers
+        run: |
+          luajit desktop/tests/rig_test.lua
+          luajit desktop/tests/core_test.lua
+          luajit desktop/tests/fixture.lua > mesh.txt
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -DAF_STANDALONE native/tests/api.cpp src/animaface2d/engine/native/face.cpp native/files.cpp -o native-test
+          ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 ./native-test mesh.txt
+          sh native/build.sh
+      - name: Real LÖVE smoke
+        run: |
+          timeout 90s xvfb-run -a env ALSOFT_DRIVERS=null love desktop --self-test "$PWD/lua-smoke.txt"
+          cat lua-smoke.txt
+          grep -q '^PASS' lua-smoke.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lua-linux-evidence
+          path: lua-smoke.txt*
+          if-no-files-found: warn
+  windows:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile standalone DLL with MSVC
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          powershell -NoProfile -ExecutionPolicy Bypass -File native/build-windows.ps1
+          if errorlevel 1 exit /b 1
+      - name: Download verified LÖVE 11.5 runtime
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/love2d/love/releases/download/11.5/love-11.5-win64.zip' -OutFile love.zip
+          if ((Get-FileHash love.zip -Algorithm SHA256).Hash -ne 'BA6E56BE2685E53C817749C4A5007F51137136FE5A3AB64920508BABC2E74369') { throw "Hash LÖVE inválido" }
+          Expand-Archive love.zip -DestinationPath love-runtime
+      - name: Test real Lua desktop then package portable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$pwd/love-runtime/love-11.5-win64/lovec.exe" -ArgumentList @('desktop','--self-test',"`"$pwd/lua-smoke.txt`"") -Wait -PassThru
+          if (Test-Path lua-smoke.txt) { Get-Content lua-smoke.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path lua-smoke.txt) -or (Get-Content lua-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke LÖVE falhou" }
+          ./native/package-windows.ps1 -Runtime "$pwd/love-runtime/love-11.5-win64"
+          $p = Start-Process -FilePath "$pwd/dist-lua/AnimaFace2D.exe" -ArgumentList @('--self-test',"`"$pwd/fused-smoke.txt`"") -Wait -PassThru
+          if (Test-Path fused-smoke.txt) { Get-Content fused-smoke.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path fused-smoke.txt) -or (Get-Content fused-smoke.txt -Raw) -notmatch '^PASS') { throw "Smoke do executável falhou" }
+          Compress-Archive -Path dist-lua/* -DestinationPath AnimaFace2D-Lua-0.2.0-windows-x64.zip -Force
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lua-evidence-${{ matrix.os }}
+          path: |
+            lua-smoke.txt*
+            fused-smoke.txt*
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: AnimaFace2D-Lua-${{ matrix.os }}
+          path: AnimaFace2D-Lua-0.2.0-windows-x64.zip

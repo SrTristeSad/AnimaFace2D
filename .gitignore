@@ -32,3 +32,12 @@ Thumbs.db
 # Extensões nativas compiladas localmente
 *.so
 *.pyd
+
+# Standalone Lua desktop build products
+/desktop/native/
+/build-lua-stage/
+/build-lua-game.zip
+/dist-lua/
+/lua-smoke.txt*
+/fused-smoke.txt*
+/AnimaFace2D-Lua-*-windows-x64.zip

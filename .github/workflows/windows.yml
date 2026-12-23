@@ -1,4 +1,4 @@
-name: Windows QA and evaluation installer
+name: Legacy compatibility QA and evaluation installer
 on:
   push:
     branches: [main]
