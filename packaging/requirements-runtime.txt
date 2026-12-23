@@ -1,0 +1,21 @@
+# Runtime validation baseline. Qt's WebEngine/PDF aren't used by AnimaFace2D.
+PySide6-Essentials==6.12.1
+PySide6-Addons==6.12.1
+shiboken6==6.12.1
+Pillow==13.0.0
+numpy==2.3.5
+scipy==1.17.0
+vosk==0.3.45
+pocketsphinx==5.1.1
+cffi==2.1.1
+pycparser==3.12
+requests==2.34.2
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1
+certifi==2026.11.20
+sounddevice==0.5.6
+srt==3.5.3
+tqdm==4.70.2
+websockets==17.4
+colorama==0.4.6; sys_platform == "win32"

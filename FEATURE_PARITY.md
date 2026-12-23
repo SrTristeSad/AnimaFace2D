@@ -202,7 +202,7 @@ Estes itens vêm do prompt-mestre. Não há evidência de que o CT8 os tenha. Fi
 | RQ-RSC | Gerenciar recursos incorporados ao projeto | Prompt-mestre seção 29 / solicitação de 23/12/2026 | Testado (inventário de imagens/voz, exportação, substituição com dimensões iguais, limpeza de órfãos reversível, compartilhamento de origem) |
 
 | RQ-UI | Interface profissional original, acessível e compacta | Prompt-mestre/interface; solicitação 23/12/2026 | Testado (tema, barra funcional, inspetor rolável, timeline compacta, tabela virtual; Windows e escalas DPI pendentes) |
-| RQ-QA | Otimização e revisão de segurança | Prompt-mestre qualidade; solicitação 23/12/2026 | Parcial (medições Linux e revisão local com correções; auditoria de dependências/CVE e Windows pendentes) |
+| RQ-QA | Otimização e revisão de segurança | Prompt-mestre qualidade; solicitação 23/12/2026 | Parcial (medições Linux, Bandit e auditoria CVE executados; aviso Pillow residual, homologação Windows pendente) |
 
 ## Resumo quantitativo
 

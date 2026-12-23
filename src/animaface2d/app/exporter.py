@@ -91,8 +91,8 @@ def find_ffmpeg():
     configured=os.environ.get("ANIMAFACE_FFMPEG")
     if configured:
         p=Path(configured)
-        if p.is_file() and (os.name!="nt" or p.suffix.lower()==".exe"):return str(p.resolve())
-        raise ExportError("ANIMAFACE_FFMPEG não aponta para um executável existente.")
+        if p.is_absolute() and p.is_file() and (os.name!="nt" or p.suffix.lower()==".exe"):return str(p.resolve())
+        raise ExportError("ANIMAFACE_FFMPEG deve apontar para o caminho absoluto de um executável existente.")
     executable=shutil.which("ffmpeg")
     if not executable:raise ExportError("Instale FFmpeg local e adicione ao PATH ou configure ANIMAFACE_FFMPEG.")
     p=Path(executable).resolve()

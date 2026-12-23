@@ -25,3 +25,6 @@ Thumbs.db
 
 # Recursos proprietários nunca devem ser versionados
 /recursos_proprietarios/
+
+/AnimaFace2D.spec
+/AnimaFace2D-qa-linux.spec

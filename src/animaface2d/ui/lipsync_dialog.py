@@ -1,6 +1,5 @@
 """Bancada de lip-sync: WAV, reconhecimento assíncrono, edição e prévia sincronizada."""
 from dataclasses import replace
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from animaface2d.ui.recorder import MicrophoneRecorder
@@ -85,7 +84,8 @@ class LipSyncDialog(QDialog):
         layout.addWidget(QLabel("Português: palavras reconhecidas localmente; tempos de fonemas estimados e editáveis."))
         langrow=QHBoxLayout();layout.addLayout(langrow)
         self.language=QComboBox();self.language.addItem("Português (Brasil)","pt-br");self.language.addItem("Inglês (EUA)","en-us");langrow.addWidget(self.language)
-        self.model=os.environ.get("ANIMAFACE_PT_MODEL","")
+        from animaface2d.io.portuguese import default_model_path
+        self.model=default_model_path()
         model=QPushButton("Selecionar modelo PT-BR…");model.clicked.connect(self._model);langrow.addWidget(model)
         self.model_status=QLabel(self.model or "Modelo local não selecionado");self.model_status.setTextFormat(Qt.TextFormat.PlainText);langrow.addWidget(self.model_status,1)
         modes=QHBoxLayout();layout.addLayout(modes)

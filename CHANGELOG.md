@@ -135,3 +135,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Leitura do fundo por imagem e cor sólida no CT7.
 - Identificado que a calibração de olhos, dentes e língua do CT8 é exclusiva da cabeça 3D.
 - Matriz ampliada de 107 para 113 recursos.
+
+### 23/12/2026 — preparação de distribuição
+- Pipeline Windows Server 2022/2025, build x64 onedir, instalador sem administrador, smoke tests e inventário de licenças, dependências pinadas e verificação do modelo PT.
+- Atualização do pin PocketSphinx 5.1.1 devido a CVE-2026-54559; revisão do aviso residual Pillow e análise Bandit.
+- Alternativa eSpeak NG CLI local à biblioteca GPL de desenvolvimento; modelo PT padrão em pacote congelado. FFmpeg permanece externo.

@@ -195,3 +195,6 @@ Total de recursos registrados: **119** (FP-001 a FP-151), mais **12** requisitos
 1. Quando a decisão de máscaras for tomada, o editor de máscaras.
 
 Sem máscaras, os critérios da Etapa 2 estão cumpridos.
+
+### Preparação do instalador Windows (23/12/2026)
+Implementados workflow QA Windows Server 2022/2025, build x64 onedir, instalador por usuário, coleta de avisos, SHA-256 e testes de instalação/desinstalação programados. Revisão de CVE executada localmente: PocketSphinx atualizado no manifesto para 5.1.1, Pillow com aviso residual. Modelo PT local verificado e CLI eSpeak externo com testes de contrato, mantendo extras do código-fonte. Artefato somente de avaliação; licença autoral, obrigações de distribuição, assinatura, validação Windows 10/11 cliente e microfone físico permanecem pendentes. O estado do workflow e seus relatórios devem ser verificados antes de considerar a compilação gerada.

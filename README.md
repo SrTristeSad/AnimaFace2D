@@ -99,3 +99,6 @@ Dados locais: Windows: `%LOCALAPPDATA%\AnimaFace2D`; outros sistemas: `~/.animaf
 
 ### Interface e desempenho
 Use a barra de ferramentas para abrir, salvar, importar, configurar rosto/máscara, abrir biblioteca, recursos e exportação. Painéis podem ser redimensionados/ocultados pelo menu Exibir; ajustes têm rolagem em janelas menores. Na bancada de lip-sync, dê duplo clique na coluna Visema para escolher a forma labial (editor criado sob demanda). A timeline pausa o timer quando não há reprodução e preserva o tamanho visual do personagem ao alternar para a prévia animada. Os caches de prévia e de origem são limitados; origens muito grandes podem ser decodificadas novamente. A exportação continua usando a resolução original. Veja TESTING.md para resultados e SECURITY_REVIEW_2026-12-23.md para a revisão local, limites de arquivo e pendências de segurança/distribuição.
+
+## Instalador Windows de avaliação
+Consulte [WINDOWS_DISTRIBUTION.md](WINDOWS_DISTRIBUTION.md) e o workflow [Windows QA](.github/workflows/windows.yml). O artefato será disponibilizado na execução apenas se a build, a instalação e o smoke test passarem. Não é uma release comercial homologada. eSpeak NG e FFmpeg são executáveis externos instalados separadamente.

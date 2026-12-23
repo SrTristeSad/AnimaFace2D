@@ -2,6 +2,9 @@
 Os limites intrapalavra são estimativas proporcionais, editáveis na timeline.
 """
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import re
 import unicodedata
@@ -105,24 +108,74 @@ def analyze_portuguese(samples,duration,model_path,transcript="",recognized_word
     if not model_path or not ((Path(model_path)/"am").is_dir() or (Path(model_path)/"final.mdl").is_file()):
         raise ProjectDataError("Selecione a pasta local do modelo Vosk português (contendo am/ ou final.mdl).")
     try:
-        from vosk import Model, KaldiRecognizer
-        from phonemizer.backend import EspeakBackend
-        from phonemizer.backend.espeak.wrapper import EspeakWrapper
-        from phonemizer.separator import Separator
-        import espeakng_loader
-    except ImportError as exc:
-        raise ProjectDataError("Instale as dependências opcionais: pip install -e .[portuguese]") from exc
-    try:
-        import os
-        os.environ.setdefault("ESPEAK_DATA_PATH",str(espeakng_loader.get_data_path()))
-        EspeakWrapper.set_library(str(espeakng_loader.get_library_path()))
-        backend = EspeakBackend("pt-br", with_stress=False, language_switch="remove-flags")
         words=recognize_words(samples,model_path,transcript)
         if recognized_words is not None:recognized_words.extend(words)
         if not any(w["word"]!="[unk]" for w in words):
             raise ProjectDataError("Nenhuma palavra reconhecida em português. Verifique áudio/modelo; não foram inventados fonemas.")
-        ipa = backend.phonemize([w["word"] for w in words],separator=Separator(phone="|",word=" "),strip=True)
-        phones = [[p.strip() for p in re.split(r"[| ]+",line) if p.strip()] for line in ipa]
+        executable=espeak_executable()
+        if executable:
+            phones=external_phonemes(executable,[w["word"] for w in words])
+        else:
+            phones=library_phonemes([w["word"] for w in words])
         return word_segments(words,phones,duration,samples)
-    except (RuntimeError,ValueError,OSError,AttributeError) as exc:
+    except ImportError as exc:
+        raise ProjectDataError("Instale Vosk e eSpeak NG local, ou as dependências opcionais [portuguese] para desenvolvimento.") from exc
+    except (RuntimeError,ValueError,OSError,AttributeError,subprocess.SubprocessError) as exc:
         raise ProjectDataError("Falha no reconhecimento PT-BR local: "+str(exc)) from exc
+
+
+def espeak_executable():
+    """Só executa um caminho absoluto configurado ou a instalação padrão do Windows."""
+    configured=os.environ.get("ANIMAFACE_ESPEAK")
+    candidates=[Path(configured)] if configured else []
+    if not configured and os.name=="nt":
+        for name in ("ProgramFiles","ProgramFiles(x86)"):
+            if os.environ.get(name):
+                candidates.append(Path(os.environ[name])/"eSpeak NG"/"espeak-ng.exe")
+    for path in candidates:
+        if path.is_absolute() and path.is_file() and (os.name!="nt" or path.suffix.lower()==".exe"):
+            return path.resolve()
+    if configured:
+        raise ProjectDataError("ANIMAFACE_ESPEAK deve apontar para o executável absoluto do eSpeak NG.")
+    return None
+
+
+def external_phonemes(executable,words):
+    # Uma chamada por palavra distinta: preserva as fronteiras fornecidas pelo Vosk.
+    # Texto em stdin (nunca argumento ou comando); sem SSML e sem shell.
+    cache={"[unk]":[]}
+    for word in dict.fromkeys(words):
+        if word in cache:continue
+        if len(word)>128 or not re.fullmatch(r"[^\W\d_]+(?:[-'][^\W\d_]+)*",word):
+            raise ProjectDataError("Palavra inválida no reconhecimento PT-BR.")
+        result=subprocess.run([str(executable),"-q","-v","pt-br","-b","1","--ipa=1","--stdin"],
+                              input=word.encode("utf-8"),capture_output=True,timeout=5,check=True,
+                              creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        ipa=result.stdout.decode("utf-8").strip()
+        if len(ipa)>1024:raise ProjectDataError("Resposta fonética excede o limite.")
+        # Marcas de idioma e de acento não constituem fonemas.
+        ipa=re.sub(r"\([^)]*\)","",ipa).replace("ˈ","").replace("ˌ","")
+        cache[word]=[p for p in re.split(r"[_|\s]+",ipa) if p]
+        if not cache[word]:raise ProjectDataError("Pronúncia não encontrada: "+word)
+    return [cache[w] for w in words]
+
+
+def library_phonemes(words):
+    # Caminho histórico de desenvolvimento; deliberadamente excluído do instalador.
+    from phonemizer.backend import EspeakBackend
+    from phonemizer.backend.espeak.wrapper import EspeakWrapper
+    from phonemizer.separator import Separator
+    import espeakng_loader
+    os.environ.setdefault("ESPEAK_DATA_PATH",str(espeakng_loader.get_data_path()))
+    EspeakWrapper.set_library(str(espeakng_loader.get_library_path()))
+    backend=EspeakBackend("pt-br",with_stress=False,language_switch="remove-flags")
+    ipa=backend.phonemize(words,separator=Separator(phone="|",word=" "),strip=True)
+    return [[p.strip() for p in re.split(r"[| ]+",line) if p.strip()] for line in ipa]
+
+
+def default_model_path():
+    if os.environ.get("ANIMAFACE_PT_MODEL"):return os.environ["ANIMAFACE_PT_MODEL"]
+    if getattr(sys,"frozen",False):
+        path=Path(sys._MEIPASS)/"models"/"vosk-model-small-pt-0.3"
+        if path.is_dir():return str(path)
+    return ""

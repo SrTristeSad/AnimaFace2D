@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-lipsync = ["pocketsphinx==5.0.4"]
+lipsync = ["pocketsphinx==5.1.1"]
 portuguese = ["vosk==0.3.45", "phonemizer==3.3.0", "espeakng-loader==0.2.4"]
 
 [tool.setuptools.packages.find]

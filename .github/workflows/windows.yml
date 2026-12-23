@@ -1,0 +1,119 @@
+name: Windows QA and evaluation installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: QA on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: OS and Python
+        run: |
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
+          python --version
+      - name: Install test environment
+        run: |
+          python -m pip install -r packaging/requirements-runtime.txt pytest phonemizer==3.3.0 espeakng-loader==0.2.4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: FFmpeg for test only
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + $env:Path
+            "$env:ChocolateyInstall\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          ffmpeg -version
+          ffprobe -version
+      - name: Prepare offline model and speech fixture
+        run: |
+          python packaging/fetch_model.py build/models
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/generate_pt_audio.py build/pt.wav
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "ANIMAFACE_TEST_PT_MODEL=$pwd\build\models\vosk-model-small-pt-0.3" >> $env:GITHUB_ENV
+          "ANIMAFACE_TEST_PT_WAV=$pwd\build\pt.wav" >> $env:GITHUB_ENV
+          "ANIMAFACE_TEST_PT_TRANSCRIPT=Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho." >> $env:GITHUB_ENV
+      - name: Complete regression suite
+        run: python -m pytest -ra --junitxml=build/pytest.xml
+      - name: Export evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-${{ matrix.os }}
+          path: build/pytest.xml
+          if-no-files-found: warn
+  installer:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Prepare build environment and verified model
+        run: |
+          python -m venv build/venv
+          build/venv/Scripts/python.exe -m pip install -r packaging/requirements-build.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          build/venv/Scripts/python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/fetch_model.py build/models
+      - name: Build, install, exercise and uninstall
+        run: ./packaging/build-windows.ps1 -Python build/venv/Scripts/python.exe
+      - name: Evaluation artifact (not a commercial release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AnimaFace2D-Windows-x64-evaluation
+          path: |
+            dist/installer/
+            dist/*smoke.json
+          if-no-files-found: error
+          retention-days: 14
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit==2.10.1 bandit==1.9.4
+      - name: Static scan (medium and high fail)
+        run: python -m bandit -r src -ll
+      - name: Dependency advisories (all unresolved findings reported)
+        run: python -m pip_audit -r packaging/requirements-runtime.txt -f json -o advisories.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dependency-advisories
+          path: advisories.json
+          if-no-files-found: warn

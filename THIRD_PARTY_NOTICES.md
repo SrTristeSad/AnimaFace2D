@@ -58,3 +58,9 @@ Nenhum recurso gráfico de terceiros está incluído. Os recursos do projeto ser
 ## Recursos proprietários
 
 Não é permitido incluir recursos proprietários do CrazyTalk ou de qualquer outro produto da Reallusion.
+
+## 23/12/2026 — Preparação da distribuição Windows de avaliação
+
+O manifesto fixado está em packaging/requirements-runtime.txt; inventário efetivo e textos encontrados nos wheels são copiados por packaging/collect_notices.py. O build usa PyInstaller onedir (GPL com exceção do bootloader; https://pyinstaller.org/en/stable/license.html) e Inno Setup 6 somente como ferramentas de build. Python: PSF; NumPy/SciPy: BSD-3-Clause, incluindo avisos dos wheels; Pillow 13.0.0: MIT-CMU conforme metadados; PocketSphinx 5.1.1: licença permissiva de redistribuição, verificar texto do wheel compilado; Vosk: Apache-2.0 upstream (https://github.com/alphacephei/vosk-api); modelo vosk-model-small-pt-0.3: Apache-2.0 conforme https://alphacephei.com/vosk/models . Modelo obtido de fonte oficial e conferido por SHA-256. Qt Essentials, Addons e Shiboken: alternativas LGPLv3/GPL e comercial; distribuição planejada sob LGPLv3 onde aplicável, sem Qt WebEngine/PDF. O coletor encontrou ausência de textos autônomos em alguns wheels de Qt e Vosk no ambiente Linux; completar os avisos/fonte correspondente é obrigatório antes de uma release comercial.
+
+Phonemizer GPLv3+ e biblioteca eSpeak GPL não entram no executável de avaliação. O código dispõe de execução de eSpeak NG instalado separadamente por CLI local, sem shell, preservando caminho histórico de desenvolvimento. FFmpeg continua externo (build com H.264/AAC). Não se conclui compatibilidade jurídica pela mera separação de processos: validar modelo de distribuição escolhido pelo autor. Conferir licenças transitivas, componentes C/C++ dos wheels, fontes correspondentes, marcas e patentes. Nenhuma licença do próprio AnimaFace2D escolhida ou alterada.

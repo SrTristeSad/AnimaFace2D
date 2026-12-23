@@ -301,3 +301,6 @@ Nenhuma decisão aqui foi validada por execução de código. Todas dependem da 
 | Suporte a português brasileiro no lip sync | Etapa 8 | Teste com áudio real |
 | Migração para OpenGL | Etapa 4 | Benchmark |
 | Codec de vídeo final | Etapa 13 | Verificação de licença do FFmpeg |
+
+### TD — Distribuição Windows de avaliação (23/12/2026)
+Escolhido PyInstaller onedir (DLLs Qt separadas, sem UPX) e Inno Setup por usuário, para Windows x64 >= build 19041. Não é licença autoral nem homologação comercial. Dependências de build isoladas, modelo PT oficial com SHA-256, eSpeak/FFmpeg externos. Mantido o caminho de desenvolvimento PT existente. CI Windows Server 2022/2025 não equivale a Windows 10/11; teste manual obrigatório conforme WINDOWS_DISTRIBUTION.md.
