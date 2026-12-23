@@ -185,7 +185,10 @@ void raster(const Byte* source,Byte* result,int width,int height,const Points& s
                 Point q=p[j],r=p[(j+1)%3];
                 if(yc<std::min(q.y,r.y)-1e-9||yc>std::max(q.y,r.y)+1e-9)continue;
                 if(std::abs(r.y-q.y)<1e-12){left=std::min({left,q.x,r.x});right=std::max({right,q.x,r.x});continue;}
-                double x=q.x+(yc-q.y)*(r.x-q.x)/(r.y-q.y);
+                // The tolerance above may admit a point just beyond an endpoint.
+                // Clamp the edge parameter before multiplying by a potentially long edge.
+                double fraction=std::clamp((yc-q.y)/(r.y-q.y),0.,1.);
+                double x=q.x+fraction*(r.x-q.x);
                 left=std::min(left,x);right=std::max(right,x);
             }
             if(left>right)continue;

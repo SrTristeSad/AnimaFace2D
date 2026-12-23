@@ -314,3 +314,5 @@ LD_PRELOAD="$(g++ -print-file-name=libasan.so)" ASAN_OPTIONS=detect_leaks=0:halt
 Suite de regressão exige o módulo compilado na CI via `ANIMAFACE_REQUIRE_NATIVE=1`. Validação Windows cliente e microfone físico continuam pendentes.
 
 Execução final local: **671 aprovados, nenhum reprovado ou ignorado**, 24,08 s; um aviso externo de compatibilidade futura do anyio. Incluiu os modelos e amostras de fala PT/EN existentes. O teste de atualização do brilho passou a aguardar a condição com prazo limitado, em vez de depender de uma espera fixa do Qt.
+
+Revisão adicional do rasterizador: limitar o parâmetro de interseção da aresta evita extrapolações no caso de linhas quase horizontais admitidas pela tolerância. Regressão inteira repetida: 671 aprovados (23,62 s), teste de caso-limite nativo aprovado e stress ASan/UBSan repetido sem diagnósticos.

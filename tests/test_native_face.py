@@ -100,6 +100,14 @@ def test_invalid_native_inputs_rejected_without_memory_access():
     folded=mesh.vertices.copy();folded[[0,1]]=folded[[1,0]]
     with pytest.raises(ValueError):_face_native.warp_rgba(pixels,v,folded.tobytes(),t,16,16)
     with pytest.raises(TypeError):_face_native.warp_rgba(bytearray(pixels),v,v,t,16,16)
+    # An edge just outside a pixel-center scanline may be admitted by tolerance;
+    # its intersection must stay within endpoints, including near-horizontal edges.
+    source=mesh.vertices.copy();dest=source.copy()
+    source[:3]=[(.2,.2),(.8,.2),(.5,.8)]
+    y=(4.5+5e-10)/16
+    dest[:3]=[(.2,y),(.8,y+2e-12/16),(.5,.8)]
+    tri=struct.pack("=iii",0,1,2)
+    assert len(_face_native.warp_rgba(pixels,source.tobytes(),dest.tobytes(),tri,16,16))==len(pixels)
 
 
 def test_concurrent_raster_uses_independent_outputs():
