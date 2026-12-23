@@ -14,6 +14,8 @@ def run(report: str):
     from animaface2d.io.portuguese import default_model_path
     from pocketsphinx import Decoder,get_model_path
     from vosk import Model
+    from animaface2d.engine.warp import FaceMesh
+    from animaface2d.core.face import FaceRig, FacePose
     with tempfile.TemporaryDirectory() as folder:
         tmp=Path(folder)
         os.environ["ANIMAFACE2D_DATA_DIR"]=str(tmp/"user")
@@ -27,9 +29,14 @@ def run(report: str):
         export_png(ExportRenderer(c,layer.id,ExportSettings(64,64)),tmp/"out.png")
         with Image.open(tmp/"out.png") as result:
             if result.size!=(64,64):raise RuntimeError("PNG inválido")
+        # Non-neutral native pose must actually rasterize in the frozen executable.
+        native=FaceMesh(FaceRig(),backend="native")
+        source=Image.linear_gradient("L").resize((96,96)).convert("RGBA")
+        if native.render(source,FacePose(mouth_open=.8,turn=.4)).tobytes()==source.tobytes():
+            raise RuntimeError("Motor C++ não deformou a textura")
         window=MainWindow(c);window.show();app.processEvents();window.close()
         model=Path(get_model_path())/"en-us"
         Decoder(hmm=str(model/"en-us"),allphone=str(model/"en-us-phone.lm.bin"),lm=None)
         Model(default_model_path())
-        Path(report).write_text(json.dumps({"image_project_png":"ok","qt_window":"ok","pocketsphinx":"ok","vosk_model":"ok"}),encoding="utf-8")
+        Path(report).write_text(json.dumps({"image_project_png":"ok","qt_window":"ok","pocketsphinx":"ok","vosk_model":"ok","native_face":"ok"}),encoding="utf-8")
     return 0

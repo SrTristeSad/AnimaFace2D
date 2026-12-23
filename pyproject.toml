@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "animaface2d"
-version = "0.1.0"
+version = "0.1.1"
 description = "Software desktop de animação facial 2D (nome provisório)."
 requires-python = ">=3.12"
 dependencies = [

@@ -100,8 +100,13 @@ def test_brightness_change_updates_the_stage_pixels(qapp, tmp_path):
     window.import_image()
     window._panel.slider("brightness").setValue(-100)
     # O palco é atualizado pelo temporizador de prévia (ver main_window.PREVIEW_INTERVAL_MS).
-    QTest.qWait(PREVIEW_INTERVAL_MS + 30)
-    pixel = window._stage._image.pixelColor(0, 0)
+    # Qt entrega os eventos de temporizador de forma assíncrona; aguarde a condição
+    # com prazo limitado em vez de pressupor a latência de um runner sem carga.
+    for _ in range(100):
+        QTest.qWait(PREVIEW_INTERVAL_MS)
+        pixel = window._stage._image.pixelColor(0, 0)
+        if (pixel.red(), pixel.green(), pixel.blue()) == (0, 0, 0):
+            break
     assert (pixel.red(), pixel.green(), pixel.blue()) == (0, 0, 0)
     assert window._controller.is_dirty
 

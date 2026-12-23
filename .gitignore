@@ -28,3 +28,7 @@ Thumbs.db
 
 /AnimaFace2D.spec
 /AnimaFace2D-qa-linux.spec
+
+# Extensões nativas compiladas localmente
+*.so
+*.pyd

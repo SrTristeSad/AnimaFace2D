@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from math import cos, sin, radians, isfinite
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -11,11 +12,21 @@ from animaface2d.core.errors import ProjectDataError
 from animaface2d.core.face import BOUNDARY, FaceRig, FacePose
 from animaface2d.engine.composition import compose
 
+try:
+    from animaface2d.engine import _face_native
+except ImportError:
+    _face_native = None
+
 
 class FaceMesh:
     """Topologia fixa por rig. Contorno da imagem ancorado, poses relativas ao original."""
 
-    def __init__(self, rig: FaceRig):
+    def __init__(self, rig: FaceRig, *, backend: str = "auto"):
+        if backend not in ("auto", "native", "python"):
+            raise ValueError("Backend facial inválido.")
+        if _face_native is None and (backend == "native" or (backend == "auto" and getattr(sys, "frozen", False))):
+            raise RuntimeError("Motor facial C++ não compilado.")
+        self.backend = "native" if backend != "python" and _face_native is not None else "python"
         self.rig = rig
         self.vertices = np.array(rig.points + BOUNDARY, dtype=np.float64)
         try:
@@ -27,6 +38,8 @@ class FaceMesh:
             raise ProjectDataError("A malha tem triângulos degenerados. Separe os pontos.")
         self.vertices.setflags(write=False)
         self.triangles.setflags(write=False)
+        self._native_vertices = self.vertices.tobytes()
+        self._native_triangles = np.asarray(self.triangles, dtype=np.int32).tobytes()
 
     def _signed_areas(self, vertices):
         a, b, c = vertices[self.triangles].transpose(1, 0, 2)
@@ -41,6 +54,15 @@ class FaceMesh:
             raise ProjectDataError("Proporção de imagem inválida.")
         if intensity == 0 or pose == FacePose():
             return self.vertices.copy()
+        if self.backend == "native":
+            controls = (pose.mouth_open, pose.smile, pose.brows, pose.blink_left,
+                        pose.blink_right, pose.turn, pose.tilt, pose.mouth_round, pose.mouth_wide)
+            try:
+                result = _face_native.deform(self._native_vertices, self._native_triangles,
+                                             controls, intensity, aspect)
+            except ValueError as exc:
+                raise ProjectDataError(str(exc)) from exc
+            return np.frombuffer(result, dtype=np.float64).reshape(self.vertices.shape).copy()
         vertices = self.vertices.copy()
         p = vertices[:len(self.rig.points)]
         # Movimento em frações das dimensões locais, não em pixels da resolução.
@@ -91,6 +113,16 @@ class FaceMesh:
         original = source if source.mode=="RGBA" else source.convert("RGBA")
         if np.array_equal(dest, self.vertices):
             return compose(original.copy(),dest,pose,self.rig.appearance,intensity,copy_image=False)
+        if self.backend == "native":
+            try:
+                rgba = _face_native.warp_rgba(original.tobytes(), self._native_vertices,
+                                             dest.tobytes(), self._native_triangles,
+                                             original.width, original.height)
+            except ValueError as exc:
+                raise ProjectDataError(str(exc)) from exc
+            # Pillow maps this immutable output without copying; mutation triggers copy-on-write.
+            result = Image.frombuffer("RGBA", original.size, rgba, "raw", "RGBA", 0, 1)
+            return compose(result,dest,pose,self.rig.appearance,intensity,copy_image=False)
         size = np.array(original.size, dtype=np.float64)
         src, dst = self.vertices * size, dest * size
         premultiplied = original.convert("RGBa")

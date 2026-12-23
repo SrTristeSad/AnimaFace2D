@@ -21,7 +21,7 @@ A prévia facial usa 512 px, fitting 768 px; os dados são normalizados na orige
 
 ## Executar em modo de desenvolvimento
 
-Requer Python 3.12 ou superior.
+Requer Python 3.12 ou superior e compilador C++17 (Visual Studio Build Tools com desenvolvimento desktop C++ no Windows, GCC/Clang no Linux/macOS). O comando pip compila a extensão nativa. Para um checkout já preparado: `python setup.py build_ext --inplace`. A instalação distribuída inclui o núcleo nativo; a referência Python serve para desenvolvimento.
 
 ```
 python -m venv .venv

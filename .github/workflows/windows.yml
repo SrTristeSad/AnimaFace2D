@@ -34,7 +34,7 @@ jobs:
           python --version
       - name: Install test environment
         run: |
-          python -m pip install -r packaging/requirements-runtime.txt pytest phonemizer==3.3.0 espeakng-loader==0.2.4
+          python -m pip install -r packaging/requirements-runtime.txt pytest setuptools==84.2.1 phonemizer==3.3.0 espeakng-loader==0.2.4
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip check
       - name: FFmpeg for test only
@@ -59,7 +59,11 @@ jobs:
           "ANIMAFACE_TEST_PT_MODEL=$pwd\build\models\vosk-model-small-pt-0.3" >> $env:GITHUB_ENV
           "ANIMAFACE_TEST_PT_WAV=$pwd\build\pt.wav" >> $env:GITHUB_ENV
           "ANIMAFACE_TEST_PT_TRANSCRIPT=Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho." >> $env:GITHUB_ENV
+      - name: Compile native C++ face engine
+        run: python setup.py build_ext --inplace
       - name: Complete regression suite
+        env:
+          ANIMAFACE_REQUIRE_NATIVE: "1"
         run: python -m pytest -ra --junitxml=build/pytest.xml
       - name: Export evidence
         if: always()

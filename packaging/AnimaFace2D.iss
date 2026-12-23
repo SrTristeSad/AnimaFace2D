@@ -1,5 +1,5 @@
 #define AppName "AnimaFace2D"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.1"
 [Setup]
 AppId={{7CE64748-87FF-4A58-A16B-C7FE20A7802F}
 AppName={#AppName}
@@ -13,7 +13,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 DisableProgramGroupPage=yes
 OutputDir=..\dist\installer
-OutputBaseFilename=AnimaFace2D-0.1.0-windows-x64-Setup
+OutputBaseFilename=AnimaFace2D-{#AppVersion}-windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

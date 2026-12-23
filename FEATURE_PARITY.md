@@ -210,3 +210,6 @@ Contagem derivada desta matriz na data de criação. Atualizar a cada etapa.
 
 - Recursos registrados: ver `DEVELOPMENT_STATUS.md`, seção de métricas.
 - O diagnóstico original está em AUDIT_2026-12-23.md; veja DEVELOPMENT_STATUS.md para a implementação atual. Não usar contagem de status como percentual comercial.
+
+### Atualização do motor (0.1.1)
+Os recursos de deformação e movimentos da malha 2D utilizam o novo caminho C++ sem mudança de contrato dos projetos. Preservação verificada por regressão e novos testes de paridade geométrica, alfa e composição; não constitui aprovação de fidelidade fotográfica nem altera a classificação de recursos ausentes.

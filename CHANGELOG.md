@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 0.1.1 — Núcleo facial C++17
+- Deformação de vértices, proteção geométrica e rasterização RGBA nativas; referência Python mantida para desenvolvimento e testes.
+- Menor custo de CPU por quadro, sem novas dependências de execução; interface e projetos compatíveis.
+- CI compila e exige extensão nativa, instalador de avaliação inclui módulo compilado e smoke facial não neutro.
+
 ## 23/12/2026 — Interface, desempenho e revisão de segurança
 - Tema desktop escuro próprio, barra funcional, inspetor compactado/rolável, timeline compactada com contraste e pausa sem timer, centralização do palco e preservação da extensão da prévia animada.
 - Cache LRU de prévias preparadas (32 MiB/4 itens), cache decodificado de 128 MiB, estado dirty comparado sem serializar timeline, pintura limitada à área alterada e descarte de frames com mesma pose. Tabela de visemas virtual com editor sob demanda. Render de exportação não usa a prévia reduzida.

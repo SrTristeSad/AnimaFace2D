@@ -139,3 +139,7 @@ Ver `TECH_DECISIONS.md`, TD-006. A camada `io.project` valida a versão do forma
 - Estrutura exata de pontos de controle: definida pela pesquisa de deformação (Etapa 4).
 - Sistema de máscaras: forma de armazenamento (raster ou vetor) a decidir na Etapa 2.
 - Escolha entre renderização por `QPainter` e OpenGL: Etapa 4 (TD-003).
+
+## Núcleo facial nativo (0.1.1)
+
+`FaceMesh` preserva a interface e os dados normalizados. A triangulação Delaunay continua no SciPy; a extensão CPython C++17 `engine/_face_native` recebe buffers imutáveis dos 34 vértices e até 64 triângulos. Calcula as poses e o recuo de intensidade contra inversão/expansão da malha; rasteriza por linhas em RGBA com interpolação bilinear de alfa pré-multiplicado e caminho rápido opaco. Aloca um buffer de saída por render e libera o GIL durante a rasterização. Composição virtual, ajustes, timeline, projetos, áudio e Qt permanecem na camada Python. A extensão é obrigatória no executável distribuído; a referência Python permanece disponível para comparação e desenvolvimento a partir do fonte. O formato de projeto não mudou.

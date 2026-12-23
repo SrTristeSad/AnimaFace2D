@@ -304,3 +304,6 @@ Nenhuma decisão aqui foi validada por execução de código. Todas dependem da 
 
 ### TD — Distribuição Windows de avaliação (23/12/2026)
 Escolhido PyInstaller onedir (DLLs Qt separadas, sem UPX) e Inno Setup por usuário, para Windows x64 >= build 19041. Não é licença autoral nem homologação comercial. Dependências de build isoladas, modelo PT oficial com SHA-256, eSpeak/FFmpeg externos. Mantido o caminho de desenvolvimento PT existente. CI Windows Server 2022/2025 não equivale a Windows 10/11; teste manual obrigatório conforme WINDOWS_DISTRIBUTION.md.
+
+## 0.1.1 — C++17 no caminho crítico facial
+Migração incremental, sem duplicar editor/timeline ou trocar o formato de projetos. CPython C API, sem biblioteca de ligação adicional; MSVC no Windows e GCC/Clang nas outras plataformas. A referência Python serve como oráculo de geometria e renderização. A amostragem nova não promete igualdade pixel a pixel nas bordas. Não há dependência de GPU, 3D, Rust ou serviços externos.

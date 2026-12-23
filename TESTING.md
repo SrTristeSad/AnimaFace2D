@@ -286,3 +286,31 @@ Pendências: Windows 10/11 nativo, dispositivos reais de gravação/reprodução
 
 ### Segunda execução Windows Server e instalador aprovado
 [Actions 51246755284](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51246755284), commit de código 8a706e7: Windows Server 2022 Datacenter build 20348, **649 aprovados em 32,07 s**; Windows Server 2025 Datacenter build 26100, **649 aprovados em 22,97 s**. Zero falhas e zero ignorados em ambos. PocketSphinx 5.1.1 compilado para Windows x64. Job installer compilou PyInstaller, executou smoke test, compilou Inno Setup, instalou silenciosamente em pasta temporária, repetiu smoke e desinstalou com sucesso. Artefato de avaliação [17627057974](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51246755284/artifacts/17627057974), 165.416.171 bytes compactados, SHA-256 do ZIP informado pelo GitHub: 636fb4b66a757c8229016bccb14b05567ace773305e797d6d2a2367ca1c4abb3. Nome do instalador: AnimaFace2D-0.1.0-windows-x64-Setup.exe. A verificação do hash do EXE pode ser feita com SHA256SUMS.txt dentro do artefato. Job security intencionalmente falhou por CVE-2026-137940 (Pillow); não é uma aprovação comercial. A varredura local adicional com extras PT de desenvolvimento também retornou somente o aviso Pillow. Não foram testados Windows 10/11 cliente, microfone físico, assinatura ou sessão prolongada em Windows.
+
+## Motor C++ — 0.1.1
+
+Linux x86_64, CPython 3.12.16/GCC 14.2, host AMD EPYC; imagens sintéticas RGBA, 58 triângulos, sem Qt. Benchmark local de uma execução por configuração, não FPS do aplicativo completo nem teste em hardware modesto.
+
+| Configuração | FPS Python / C++ | Tempo CPU Python / C++ | Pico RSS MiB Python / C++ |
+| --- | ---: | ---: | ---: |
+| 256², 120 quadros | 124,99 / 845,91 | 1,196 / 0,250 s | 55,01 / 54,67 |
+| 512², 120 quadros | 43,53 / 216,56 | 2,758 / 0,561 s | 59,20 / 58,30 |
+| 1024², 120 quadros | 11,77 / 48,15 | 10,191 / 2,492 s | 74,22 / 73,36 |
+| 2048², 24 quadros | 2,94 / 10,10 | 8,139 / 2,370 s | 150,43 / 149,37 |
+| 1024², 40 quadros, alfa e composição | 10,93 / 40,30 | 3,711 / 0,993 s | 75,83 / 75,27 |
+
+Reproduzir: `python setup.py build_ext --inplace`; `python tools/bench_face.py --backend native --size 1024 --frames 120` e repetir com `--backend python`. Composição: `--transparent --composition`.
+
+22 novos casos de teste, incluindo 600 combinações de pose/rig/proporção, equivalência geométrica (tolerância 2e-14), preservação de imagens neutras, alfa, composição, determinismo concorrente e validação de entradas. Erro médio de cor pré-multiplicada em amostras sintéticas: gradiente ~0,19/255, cartoon ~0,03/255, ruído ~0,8/255. A cobertura de bordas e arredondamento diferem da referência; pixels isolados de alto contraste podem diferir significativamente. Não houve homologação visual com fotos naturais.
+
+Stress C++ separado com AddressSanitizer e UndefinedBehaviorSanitizer (Linux): 1.000 renders e 1.000 entradas inválidas, sem diagnósticos; detecção de vazamentos desativada para evitar ruído do runtime CPython. Não comprova ausência de vazamentos. Reproduzir:
+```sh
+mkdir -p /tmp/af-native-sanitizer
+PYTHONPATH=src python -c 'from animaface2d.engine.warp import FaceMesh; from animaface2d.core.face import FaceRig; from pathlib import Path; m=FaceMesh(FaceRig(),backend="python"); d=Path("/tmp/af-native-sanitizer"); (d/"vertices.bin").write_bytes(m._native_vertices); (d/"triangles.bin").write_bytes(m._native_triangles)'
+g++ -O1 -std=c++17 -fPIC -shared -fsanitize=address,undefined -fno-omit-frame-pointer $(python3-config --includes) src/animaface2d/engine/native/face.cpp -o /tmp/af-native-sanitizer/_face_native.so
+LD_PRELOAD="$(g++ -print-file-name=libasan.so)" ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 python tools/stress_native.py /tmp/af-native-sanitizer
+```
+
+Suite de regressão exige o módulo compilado na CI via `ANIMAFACE_REQUIRE_NATIVE=1`. Validação Windows cliente e microfone físico continuam pendentes.
+
+Execução final local: **671 aprovados, nenhum reprovado ou ignorado**, 24,08 s; um aviso externo de compatibilidade futura do anyio. Incluiu os modelos e amostras de fala PT/EN existentes. O teste de atualização do brilho passou a aguardar a condição com prazo limitado, em vez de depender de uma espera fixa do Qt.

@@ -7,7 +7,13 @@ function Invoke-Checked {
     if ($LASTEXITCODE -ne 0) { throw "$Exe terminou com código $LASTEXITCODE" }
 }
 $ModelDir = (Resolve-Path $ModelDir).Path
-Invoke-Checked $Python @("-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--noupx","--name","AnimaFace2D","--paths","src","--paths","packaging","--collect-all","vosk","--collect-all","pocketsphinx","--exclude-module","phonemizer","--exclude-module","espeakng_loader","--add-data","$ModelDir;models/vosk-model-small-pt-0.3","packaging/entry.py")
+Invoke-Checked $Python @("setup.py","build_ext","--inplace")
+$previousPythonPath=$env:PYTHONPATH
+try {
+    $env:PYTHONPATH="src"
+    Invoke-Checked $Python @("-c","from animaface2d.engine.warp import FaceMesh; from animaface2d.core.face import FaceRig; assert FaceMesh(FaceRig(), backend='native').backend == 'native'")
+} finally { $env:PYTHONPATH=$previousPythonPath }
+Invoke-Checked $Python @("-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--noupx","--name","AnimaFace2D","--paths","src","--paths","packaging","--hidden-import","animaface2d.engine._face_native","--collect-all","vosk","--collect-all","pocketsphinx","--exclude-module","phonemizer","--exclude-module","espeakng_loader","--add-data","$ModelDir;models/vosk-model-small-pt-0.3","packaging/entry.py")
 Invoke-Checked $Python @("packaging/collect_notices.py","dist/AnimaFace2D/licenses")
 & $Python -m pip freeze | Set-Content "dist/AnimaFace2D/licenses/installed-versions.txt" -Encoding utf8
 if ($LASTEXITCODE -ne 0) { throw "Falha no inventário de versões" }

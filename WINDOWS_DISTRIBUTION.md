@@ -46,3 +46,6 @@ A aplicação não impõe uma licença ao usuário neste instalador de avaliaç�
 
 ## Evidência da build 23/12/2026
 No commit 8a706e7, os dois runners Server passaram 649 testes sem falhas; o build, instalação, smoke tests e desinstalação passaram. [Baixar o artefato de avaliação (ZIP)](https://github.com/SrTristeSad/AnimaFace2D/actions/runs/51246755284/artifacts/17627057974) (requer conta GitHub; expiração configurada em 14 dias). Extraia o EXE e confira SHA256SUMS.txt. A revisão de CVE permanece com o único aviso Pillow e o pacote não é homologado para venda.
+
+### Versão 0.1.1 — motor nativo
+O build Windows compila o módulo C++17 com MSVC antes do PyInstaller e verifica explicitamente sua importação. Smoke testa uma pose não neutra no executável empacotado/instalado. Artefato de avaliação esperado: `AnimaFace2D-0.1.1-windows-x64-Setup.exe`; somente considerar gerado após aprovação da execução correspondente. As restrições comerciais e de homologação acima continuam aplicáveis.
