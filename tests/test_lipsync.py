@@ -1,4 +1,5 @@
 import shutil
+import os
 import subprocess
 import wave
 import pytest
@@ -30,11 +31,13 @@ def test_invalid_audio(tmp_path):
 
 def test_actual_phonetic_decoding(tmp_path):
     pytest.importorskip("pocketsphinx")
-    ffmpeg=shutil.which("ffmpeg")
-    if not ffmpeg:pytest.skip("FFmpeg não instalado")
-    p=tmp_path/"speech.wav"
-    result=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-f","lavfi","-i","flite=text='hello my name is Alex':voice=slt","-ar","16000","-ac","1","-y",str(p)],capture_output=True)
-    if result.returncode:pytest.skip("FFmpeg sem filtro flite")
+    p=os.getenv("ANIMAFACE_TEST_EN_WAV")
+    if not p:
+        ffmpeg=shutil.which("ffmpeg")
+        if not ffmpeg:pytest.skip("FFmpeg não instalado")
+        p=tmp_path/"speech.wav"
+        result=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-f","lavfi","-i","flite=text='hello my name is Alex':voice=slt","-ar","16000","-ac","1","-y",str(p)],capture_output=True)
+        if result.returncode:pytest.skip("FFmpeg sem filtro flite")
     t=analyze_wav(p)
     assert len(t.segments)>=4
     assert len({s.viseme for s in t.segments if s.viseme!="REST"})>=3

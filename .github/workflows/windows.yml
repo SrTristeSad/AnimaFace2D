@@ -53,6 +53,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python packaging/generate_pt_audio.py build/pt.wav
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/generate_pt_audio.py build/en.wav en-us
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "ANIMAFACE_TEST_EN_WAV=$pwd\build\en.wav" >> $env:GITHUB_ENV
           "ANIMAFACE_TEST_PT_MODEL=$pwd\build\models\vosk-model-small-pt-0.3" >> $env:GITHUB_ENV
           "ANIMAFACE_TEST_PT_WAV=$pwd\build\pt.wav" >> $env:GITHUB_ENV
           "ANIMAFACE_TEST_PT_TRANSCRIPT=Olá, bom dia. Meu nome é Alex. Eu gosto de animação e desenho." >> $env:GITHUB_ENV

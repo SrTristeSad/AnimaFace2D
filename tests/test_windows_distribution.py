@@ -54,3 +54,33 @@ def test_ffmpeg_rejects_relative_override(tmp_path,monkeypatch):
         find_ffmpeg()
     monkeypatch.setenv("ANIMAFACE_FFMPEG",str(path))
     assert find_ffmpeg()==str(path)
+
+
+def test_encoder_cancellation_closes_stdin_before_wait():
+    from animaface2d.app.exporter import _stop_encoder
+    class Pipe:
+        closed=False
+        def close(self):self.closed=True
+    class Process:
+        stdin=Pipe()
+        def poll(self):return None
+        def wait(self,timeout=None):
+            assert self.stdin.closed and timeout==3
+    _stop_encoder(Process())
+
+
+def test_timeline_releases_player_before_temp_cleanup(qapp,tmp_path):
+    from animaface2d.ui.main_window import MainWindow
+    from test_clips_export import setup_clips
+    from support import FakeServices
+    from shiboken6 import isValid
+    c,t,raw=setup_clips(tmp_path)
+    w=MainWindow(c,FakeServices(save_choice="discard"))
+    panel=w._timeline
+    player=panel.player
+    path=Path(panel._temp.name)
+    assert (path/"voice.wav").exists()
+    panel.shutdown()
+    assert not isValid(player) and not path.exists()
+    panel.shutdown()
+    w.deleteLater()

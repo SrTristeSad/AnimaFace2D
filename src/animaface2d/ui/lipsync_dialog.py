@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from animaface2d.ui.recorder import MicrophoneRecorder
 from PySide6.QtCore import Qt,QThread,Signal,Slot,QUrl,QTimer,QAbstractTableModel,QModelIndex
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
+from shiboken6 import delete as delete_qobject
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QFileDialog,
     QLineEdit,QCheckBox,QInputDialog,QSlider,QTableView,QStyledItemDelegate,QComboBox,QProgressBar,QHeaderView,QDialogButtonBox)
 from animaface2d.core.viseme import SHAPES,LipTrack
@@ -146,9 +147,17 @@ class LipSyncDialog(QDialog):
     def _choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Abrir áudio WAV","","WAV (*.wav)")
         if path:self.analyze(path)
+    def _release_player(self,recreate=False):
+        self.timer.stop()
+        if self.player is not None:
+            self.player.stop();delete_qobject(self.player);self.player=None
+        if recreate:
+            self.player=QMediaPlayer(self);self.player.setAudioOutput(self.audio)
+            self.player.errorOccurred.connect(lambda _,msg:self.status.setText("Áudio: "+msg))
+            self.player.playbackStateChanged.connect(lambda state:self.timer.start() if state==QMediaPlayer.PlaybackState.PlayingState else self.timer.stop())
     def analyze(self,path):
         if self.worker and self.worker.isRunning():return
-        self.player.stop();self.player.setSource(QUrl())
+        self._release_player(recreate=True)
         if str(path)!=self.audio_path:self.audio_label=Path(path).stem
         try:
             with open(path,"rb") as handle: raw=handle.read(MAX_WAV_BYTES+1)
@@ -186,7 +195,7 @@ class LipSyncDialog(QDialog):
     def _seek(self,value):
         self.player.setPosition(value);self._draw(value)
     def _tick(self):
-        if self.track and self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:
+        if self.track and self.player is not None and self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:
             value=self.player.position()
             if value!=self._last_position:
                 self.seek.blockSignals(True);self.seek.setValue(value);self.seek.blockSignals(False)
@@ -207,11 +216,11 @@ class LipSyncDialog(QDialog):
         except ProjectError as exc:self._failed(str(exc))
     def accept(self):
         if self.track and not self._script_dirty and self.audio_path and (self.has_lips or self.mode.currentData()=="listen") and not self.recorder.active and not (self.worker and self.worker.isRunning()):
-            self.player.stop();self.player.setSource(QUrl());self.timer.stop();super().accept()
+            self._release_player();super().accept()
     def reject(self):
         if self.worker and self.worker.isRunning():
             self.status.setText("Aguarde a conclusão da análise.");return
-        self.recorder.cancel();self.player.stop();self.player.setSource(QUrl());self.timer.stop();super().reject()
+        self.recorder.cancel();self._release_player();super().reject()
     def closeEvent(self,event):
         if self.worker and self.worker.isRunning():event.ignore();return
-        self.recorder.cancel();self.player.stop();self.timer.stop();super().closeEvent(event)
+        self.recorder.cancel();self._release_player();super().closeEvent(event)

@@ -140,3 +140,4 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Pipeline Windows Server 2022/2025, build x64 onedir, instalador sem administrador, smoke tests e inventário de licenças, dependências pinadas e verificação do modelo PT.
 - Atualização do pin PocketSphinx 5.1.1 devido a CVE-2026-54559; revisão do aviso residual Pillow e análise Bandit.
 - Alternativa eSpeak NG CLI local à biblioteca GPL de desenvolvimento; modelo PT padrão em pacote congelado. FFmpeg permanece externo.
+- Correções identificadas na primeira CI Windows Server: liberação síncrona dos recursos de reprodução, encerramento seguro do encoder e fixture inglesa sem depender de Flite.

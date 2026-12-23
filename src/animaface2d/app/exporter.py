@@ -100,6 +100,29 @@ def find_ffmpeg():
         raise ExportError("Configure o caminho completo de um FFmpeg .exe confiável.")
     return str(p)
 
+def _stop_encoder(process):
+    """EOF first: a Windows launcher/shim can own a separate FFmpeg child."""
+    if process.stdin and not process.stdin.closed:
+        try:process.stdin.close()
+        except OSError:pass
+    if process.poll() is not None:return
+    try:
+        process.wait(timeout=3)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    if os.name=="nt":
+        # Kill only the tree we launched; never search or kill by executable name.
+        taskkill=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"/"taskkill.exe"
+        if taskkill.is_file():
+            try:
+                subprocess.run([str(taskkill),"/PID",str(process.pid),"/T","/F"],
+                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10,check=False,
+                               creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            except (OSError,subprocess.SubprocessError):pass
+    if process.poll() is None:process.kill()
+    process.wait()
+
 def export_mp4(renderer,path,progress=None,ffmpeg=None):
     if not renderer.timeline:raise ExportError("Configure uma timeline para exportar vídeo.")
     settings=renderer.settings
@@ -131,17 +154,14 @@ def export_mp4(renderer,path,progress=None,ffmpeg=None):
                 if process.wait(timeout=120)!=0:raise ExportError("FFmpeg não conseguiu codificar o MP4.")
                 _progress(progress,total,total)
             except (OSError,subprocess.TimeoutExpired,ExportError) as exc:
-                if process and process.poll() is None:process.kill();process.wait()
-                if process and process.stdin and not process.stdin.closed:
-                    try:process.stdin.close()
-                    except OSError:pass
+                if process:_stop_encoder(process)
                 if isinstance(exc,ExportCancelled):raise
                 stderr.flush()
                 with log.open("rb") as handle:
                     handle.seek(max(0,log.stat().st_size-2048));detail=handle.read(2048).decode("utf-8","replace").strip()
                 raise ExportError(f"Erro ao exportar MP4: {detail or exc}") from exc
             finally:
-                if process and process.poll() is None:process.kill();process.wait()
+                if process and process.poll() is None:_stop_encoder(process)
         if not tmp.is_file() or tmp.stat().st_size==0:raise ExportError("FFmpeg não gerou um vídeo.")
         os.replace(tmp,target)
     return total

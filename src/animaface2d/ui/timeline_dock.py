@@ -12,6 +12,7 @@ from PySide6.QtGui import QPainter, QColor, QPen, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QScrollArea,
     QComboBox,QSpinBox,QDoubleSpinBox,QInputDialog,QDialog,QFormLayout,QDialogButtonBox,QMessageBox,QCheckBox)
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
+from shiboken6 import delete as delete_qobject
 from animaface2d.core.timeline import Timeline,PoseKey
 from animaface2d.core.face import FacePose
 from animaface2d.core.auto_motion import MODES,MotionSettings,mix_poses
@@ -171,8 +172,22 @@ class TimelinePanel(QWidget):
         self.status.setText("Áudio: "+message)
     def media_status(self,status):
         if status==QMediaPlayer.MediaStatus.EndOfMedia and self.current:self.draw(self.current.lip.duration)
+    def _release_player(self,recreate=False):
+        # Qt Multimedia can retain a Windows file handle after setSource(empty).
+        # Destroy the backend synchronously before replacing/deleting the WAV.
+        self.timer.stop()
+        if self.player is not None:
+            self.player.stop()
+            delete_qobject(self.player)
+            self.player=None
+        if recreate:
+            self.player=QMediaPlayer(self);self.player.setAudioOutput(self.output)
+            self.player.errorOccurred.connect(self.audio_error)
+            self.player.mediaStatusChanged.connect(self.media_status)
+            self.player.playbackStateChanged.connect(self._playback_changed)
     def shutdown(self):
-        self.player.stop();self.player.setSource(QUrl());self.timer.stop();self._temp.cleanup()
+        self._release_player()
+        self._temp.cleanup()
     def report(self,exc):
         self.window._report("Timeline","timeline",exc)
     def refresh(self):
@@ -181,7 +196,7 @@ class TimelinePanel(QWidget):
         enabled=bool(t and active and t.layer_id==active.id and active.face_rig)
         self.play.setEnabled(enabled)
         if raw is not self.raw or (t and self.current and t.clips!=self.current.clips):
-            self.player.stop();self.player.setSource(QUrl())
+            self._release_player(recreate=True)
             self.raw=raw
             play_raw=None
             if raw:
@@ -384,7 +399,7 @@ class TimelinePanel(QWidget):
     def stop(self):
         self.player.pause();self.seek(0)
     def tick(self):
-        if self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:self.draw(self.player.position()/1000)
+        if self.player is not None and self.player.playbackState()==QMediaPlayer.PlaybackState.PlayingState:self.draw(self.player.position()/1000)
     def seek(self,time):
         if not self.current:return
         self.player.setPosition(round(time*1000));self.draw(time)
