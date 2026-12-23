@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "animaface2d"
+version = "0.1.0"
+description = "Software desktop de animação facial 2D (nome provisório)."
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.6",
+    "Pillow>=10",
+    "numpy>=1.26",
+    "scipy>=1.11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]

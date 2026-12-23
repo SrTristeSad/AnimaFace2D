@@ -1,0 +1,87 @@
+# Histórico de mudanças
+
+## 23/12/2026 — recuperação e primeiro núcleo facial 2D
+- Recuperado o histórico do ZIP etapa2 (2); auditoria em AUDIT_2026-12-23.md.
+- Corrigido recorte interrompido pelo temporizador, erros de gravação, limites de leitura/gravação e de recursos, mapeamento de imagens inválidas.
+- Fitting manual de 26 pontos com malha triangulada e âncoras de borda; prévia de movimentos, intensidade e interpolação suave no núcleo.
+- Máscara não destrutiva com pincéis de ocultação/restauração, opacidade, tamanho, desfazer/refazer e comparação original; integração com pintura de camada e motor facial.
+- .af2d v3 quando há rig/máscara; projetos sem os novos dados continuam v2; v1/v2 legíveis. Operações de configuração e máscara integram undo/redo.
+- NumPy e SciPy adicionados para triangulação e matrizes afins. Sem 3D, serviço de rede ou Rust.
+- 528 testes aprovados em Linux offscreen; ainda sem build Windows. As poses de teste não são animações e não são salvas como timeline.
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [Não lançado]
+
+### Correções e robustez (2026-12-19)
+
+- Projetos antigos com nomes de camada longos voltam a abrir. O limite de 200 caracteres vale só para ações novas, sem truncar nomes existentes.
+- Ajustes seguidos no mesmo controle são agrupados por controle, não por camada, dentro de 0,8 s. Um desfazer não reverte mais brilho e opacidade juntos.
+- Remover uma camada e desfazer devolve a camada e o recurso de imagem na posição original.
+- Leitura do `.af2d` endurecida: entradas duplicadas, caminhos inseguros, entradas desconhecidas, arquivo criptografado, limites de JSON, ativos e número de entradas, imagens inválidas e recortes fora da imagem são recusados com mensagem. Nada é extraído do arquivo para o disco.
+- Gravação atômica com arquivo temporário exclusivo. Falha no meio da gravação mantém o arquivo anterior.
+- Ao abrir outro projeto com falha, o projeto atual é preservado.
+- Limite de 64 milhões de pixels para a imagem final de uma camada (TD-013). Ajustes acima do limite são recusados com mensagem, antes de qualquer processamento, e arquivos salvos com esse excesso também são recusados na abertura. Renderização que esgota a memória vira erro de projeto, e não uma falha silenciosa.
+- Desempenho medido: uma foto de 6000×4000 com rotação de 15° e escala de 150% (83 MP) levava 5,0 s e 1853 MB; agora é recusada. Um caso de 37 MP continua com o mesmo custo, 2,4 s e 900 MB.
+- Ajuste recusado mostra aviso, e o painel volta ao valor real da camada.
+- O palco mostra uma prévia de até 2048 pixels (TD-014). Com cache quente, um movimento de controle em uma imagem de 37 MP passou de 2,37 s para 0,52 s. A exportação ainda não existe, e a exibição "Tamanho real" mostra a prévia.
+- Cache de imagens decodificadas com limite de 256 MB, descartado ao criar ou abrir projeto e ao remover uma imagem.
+- Correção: o construtor do controlador descartava um cache vazio recebido, porque `DecodeCache` é falso quando vazio.
+- Registro de erros em arquivo, em `~/.animaface2d/logs/erros.log`, com rotação em 1 MB (TD-015). Todas as falhas mostradas ao usuário são registradas, e exceções não tratadas também.
+- Arraste de controle: a prévia é atualizada no máximo a cada 40 ms e mostra o valor final ao soltar (TD-016). Em um gesto de 60 eventos sobre uma imagem de 24 MP, o trabalho de renderização caiu de 14,6 s para 4,7 s. A renderização continua síncrona, então a interface ainda fica ocupada durante cada prévia.
+- Erros de decodificação e de parâmetros do Pillow viram erro de projeto com mensagem, em vez de uma falha inesperada.
+- Durante o arraste, o palco mostra um rascunho de 1024 px. A prévia final de 2048 px sai quando a mudança para ou o controle é solto (TD-016). Na mesma medição, o tempo de renderização durante o arraste caiu de 4,69 s para 2,42 s.
+
+### Etapa 2: editor de imagens, em andamento (2026-12-19)
+
+- Importação de PNG, JPEG, BMP e WebP pelo menu Arquivo (Ctrl+I), com validação de formato, tamanho e dimensões antes da decodificação.
+- Orientação EXIF aplicada na importação.
+- Formato `.af2d` versão 2: as imagens de origem ficam dentro do arquivo. Arquivos da versão 1 continuam abrindo.
+- Ajustes não destrutivos: escala, rotação, espelho horizontal e vertical, brilho, contraste, saturação e opacidade. 
+- Painel de ajustes (menu Exibir) ligado à camada ativa, com "Restaurar ajustes".
+- Lista de camadas (painel Camadas) para escolher a camada ativa.
+- Renomear e remover camadas, com desfazer e refazer.
+- Recorte interativo: arraste uma área sobre a imagem original e aplique, cancele ou remova o recorte.
+- Desfazer e refazer (Editar, Ctrl+Z e Ctrl+Shift+Z) para ajustes, recorte e importação. Mudanças seguidas em um mesmo controle viram um passo só.
+- Palco com zoom pela roda do mouse e pelo menu Exibir (Aproximar, Afastar, Tamanho real, Ajustar à janela), arraste para deslocar e fundo em xadrez para transparência.
+- Correção de teste: a regra de camadas proibia `app/` de importar `engine/`, mas `ARCHITECTURE.md` permite. O teste foi alinhado ao documento.
+- Correção de documentação: o módulo `io.project` do mapa de módulos passa a ser `io.project_file`, como no código.
+- 174 testes automatizados, todos aprovados no Linux.
+
+### Etapa 1: fundação (2026-12-19)
+
+- Projeto Python com `pyproject.toml`, código em `src/animaface2d` e testes em `tests/`.
+- Modelo de projeto puro em `core/`.
+- Formato `.af2d` versão 1: ZIP com `manifest.json` e `project.json`, gravação atômica e validação.
+- Controlador de sessão com detecção de alterações não salvas.
+- Janela principal com menus Arquivo (novo, abrir, salvar, salvar como, sair) e Projeto (renomear).
+- Confirmação antes de descartar alterações.
+- Teste de regra de dependências entre camadas.
+- 46 testes automatizados, todos aprovados no Linux.
+
+### Adicionado
+
+- Documentação da Etapa 0: especificação, referência do CrazyTalk 8 (recorte 2D), matriz de equivalência, arquitetura, decisões técnicas, roteiro, estado, testes e avisos de terceiros.
+- Repositório Git inicial.
+
+### Não alterado
+
+- Nenhum código de produto foi escrito.
+
+### Pesquisa complementar (2026-12-19)
+
+- Leitura do Content Manager, da voz (Sound Recorder, importação, texto para fala, Talking Scripts) e da máscara de fundo (Auto Mode e Manual Mode) no CT8.
+- Leitura de dentes, lábios e olhos no CT7, e de modos do Face Puppet no CT7.
+- Matriz de equivalência ampliada de 74 para 96 recursos.
+
+### Pesquisa complementar, rodada 2 (2026-12-19)
+
+- Leitura do painel Auto Motion Settings (Standard e Pro) e das partes controladas pelo Auto Motion no CT8.
+- Leitura da timeline no CT7: trilhas, teclas, zoom, operações de clipe.
+- Matriz de equivalência ampliada de 96 para 107 recursos. Time Offset, Ping-Pong e Blend Motion rebaixados para "Parcial", por não aparecerem no painel do CT8.
+
+### Pesquisa complementar, rodada 3 (2026-12-19)
+
+- Leitura da timeline no CT8: trilhas, chaves e intervalos. Substitui a leitura da versão CT7 como referência principal.
+- Leitura do fundo por imagem e cor sólida no CT7.
+- Identificado que a calibração de olhos, dentes e língua do CT8 é exclusiva da cabeça 3D.
+- Matriz ampliada de 107 para 113 recursos.

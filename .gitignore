@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Ferramentas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Projetos e saídas de teste (geradas localmente)
+/outputs/
+*.af2d.tmp
+*.bak
+
+# Recursos proprietários nunca devem ser versionados
+/recursos_proprietarios/

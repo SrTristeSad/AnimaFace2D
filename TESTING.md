@@ -1,0 +1,204 @@
+# Testes
+
+## Execução de recuperação — 23/12/2026
+Ambiente Linux x86_64, Python 3.12.16, PySide6 6.12.1, Pillow 13.0.0, NumPy 2.3.5, SciPy 1.17.0, pytest 9.2.0, Qt offscreen.
+- Baseline do ZIP: 501 aprovados em 11,18 s, 1 aviso de depreciação de anyio.
+- Após recuperação: 509 aprovados em 11,05 s (8 testes novos).
+- Após editor, máscara e malha: 528 aprovados em 11,37 s (19 testes adicionais); os testes do contrato de versão foram atualizados para v3 como versão máxima e v2 para projetos sem dados novos. Sem remoção de testes.
+- Reproduzidos antes da edição: FileNotFoundError ao salvar em pasta ausente; timer substituindo imagem de recorte de 3000 por 2048 px.
+- Novos casos: limites de armazenamento na importação/salvamento, origem no recorte, timestamp após falha, máscara com alfa preexistente, editor por Qt mouse, persistência e undo/redo, malha com fechamento do domínio, independência regional, pose neutra determinística, alpha de textura opaca, proporções não quadradas, validação de pontos/formato.
+- Executada inspeção visual de ambos os diálogos Qt offscreen, com desenho sintético simples. Não é avaliação artística em fotografias reais.
+- Benchmark repetível: python tools/bench_face.py --size 512 --frames 120 (e --size 768). 58 triângulos, poses variáveis, imagem sintética. 512²: mediana 21,78 ms, média 43,43 fps, máximo 32,21 ms, CPU 2,85 s, pico RSS 60,2 MiB. 768²: mediana 48,64 ms, média 19,62 fps, máximo 74,52 ms, CPU 6,14 s, pico RSS 67,62 MiB. Inclui apenas processo do motor sem Qt; não comprova 30 FPS no PC-alvo.
+- Benchmark imagem da baseline, outras limitações e matriz inicial: AUDIT_2026-12-23.md.
+- Não executado: Windows 10/11, microfone, fonemas, timeline, exportação de vídeo/áudio, teste prolongado de vazamento, auditoria de dependências, instalador. Esses recursos ainda não existem ou exigem ambiente Windows.
+
+## Estado atual
+
+Etapa 2 em andamento. A suíte automatizada tem **174 testes**, todos executados e aprovados no ambiente registrado abaixo.
+
+Os testes automatizados atuais cobrem:
+
+| Arquivo | Testes | O que verifica |
+|---|---|---|
+| `tests/test_project_model.py` | 11 | Modelo do projeto: valores padrão, ida e volta de dados, validação de nome e de carimbos de tempo |
+| `tests/test_project_file.py` | 13 | Formato .af2d: gravação, leitura, gravação atômica (falha preserva o arquivo anterior), arquivos corrompidos, versão mais nova |
+| `tests/test_architecture.py` | 3 | Regra de dependências de ARCHITECTURE.md, por análise estática dos imports |
+| `tests/test_app_controller.py` | 8 | Estado da sessão: alterações não salvas, salvar, salvar como, abrir, falha ao abrir |
+| `tests/test_main_window.py` | 11 | Interface (offscreen): título, atalhos, renomear, confirmação de descarte, fechamento bloqueado |
+| `tests/test_image_pipeline.py` | 34 | Importação de PNG, JPEG, BMP e WebP, limites, orientação EXIF e ajustes aplicados |
+| `tests/test_project_assets.py` | 19 | Formato v2 com imagens dentro do arquivo, leitura de v1 e controlador de importação |
+| `tests/test_stage.py` | 15 | Palco: conversão de imagem, zoom, arraste e importação pela janela |
+| `tests/test_adjustments_panel.py` | 12 | Painel de ajustes e ligação com o palco e o controlador |
+| `tests/test_undo.py` | 10 | Desfazer e refazer: ajustes, união de mudanças seguidas, importação, recorte e salvamento depois de desfazer |
+| `tests/test_crop.py` | 14 | Recorte interativo no palco, no painel e na janela; cancelamento e desfazer durante o recorte |
+| `tests/test_layers.py` | 7 | Lista de camadas, troca da camada ativa e isolamento de ajustes entre camadas |
+| `tests/test_layer_edits.py` | 17 | Renomear e remover camadas, com desfazer, refazer e salvamento consistente |
+
+Não cobertos ainda: testes visuais (Etapa 2 em diante), testes de desempenho, recuperação de falhas com autosave (não implementado), exportação e áudio.
+
+## Plano de testes
+
+Organizado conforme a seção 35 do prompt-mestre. Cada categoria será implementada na etapa indicada.
+
+### Testes automatizados
+
+| Categoria | Etapa prevista |
+|---|---|
+| Carregamento de imagens | 2 |
+| Salvamento e carregamento de projetos | 1 |
+| Validação de malhas | 3 e 4 |
+| Triangulação | 4 |
+| Deformação | 4 |
+| Coordenadas UV | 4 |
+| Máscaras | 5 |
+| Interpolação de parâmetros | 6 |
+| Visemas | 8 |
+| Keyframes e clipes | 9 |
+| Sincronização temporal | 7 e 9 |
+| Processamento de áudio | 7 |
+| Desfazer e refazer | 1 e 9 |
+| Exportação | 13 |
+| Recuperação de falhas | 1 |
+| Regras de camadas (`core` não importa `ui`) | 1 |
+
+### Testes visuais
+
+Usar imagens de referência cujo uso seja legalmente permitido. Cobrir:
+
+- Fotografias realistas.
+- Desenhos cartoon.
+- Personagens de anime.
+- Olhos grandes e pequenos.
+- Boca larga e pequena.
+- Rosto assimétrico.
+- Imagem com transparência.
+- Imagem com fundo.
+- Diferentes resoluções.
+
+Os resultados visuais são comparados com imagens de referência aprovadas. Diferenças devem ser descritas, não apenas registradas como "passou".
+
+### Situações problemáticas
+
+- Imagem inválida.
+- Áudio inválido.
+- Projeto corrompido.
+- Arquivo ausente.
+- Falta de espaço em disco.
+- Cancelamento de exportação.
+- Fechamento inesperado.
+- Alterações não salvas.
+- Projeto extenso.
+- Malha degenerada.
+
+## Desempenho
+
+Os testes de desempenho serão reproduzíveis e registrarão:
+
+- FPS de reprodução.
+- Consumo de RAM.
+- Tempo de carregamento.
+- Tempo de análise de áudio.
+- Tempo de exportação.
+- Quantidade de vértices.
+- Duração do projeto.
+- Hardware utilizado (CPU, RAM, GPU, sistema operacional).
+
+Metas iniciais, a confirmar por medição na Etapa 4:
+
+- Reprodução responsiva no palco em 720p.
+- Deformação de malha com quadro calculado sem travar a interface.
+
+Nenhum valor de desempenho será declarado sem medição registrada aqui.
+
+### Medição: custo de renderização e limite de pixels (2026-12-19)
+
+- **Hardware:** Intel Xeon (processador virtual), 2 CPUs, 8023 MB de RAM, Linux x86_64.
+- **Software:** Python 3.13.18, Pillow 13.0.0.
+- **Método:** `tools/bench_render.py`, um processo novo por cenário. Gradiente em vez de ruído, porque ruído ultrapassa o limite de 64 MB do arquivo. Mediana de 5 renderizações da camada, com rotação, escala, brilho, contraste e opacidade aplicados. Memória de pico pelo `ru_maxrss` do processo.
+- **Linha de base:** commit `e4314ea`, sem o limite de pixels, extraído com `git archive`.
+
+| Cenário | Versão | Saída | Resultado | Mediana | Memória de pico |
+|---|---|---|---|---|---|
+| 6000×4000, rotação 15°, escala 150% | e4314ea | 83,3 MP | renderizado | 5,00 s | 1853 MB |
+| 6000×4000, rotação 15°, escala 150% | atual | 83,3 MP | recusado em 36 µs, sem renderizar | — | — |
+| 6000×4000, rotação 15°, escala 100% | e4314ea | 37,0 MP | renderizado | 2,42 s | 900 MB |
+| 6000×4000, rotação 15°, escala 100% | atual | 37,0 MP | renderizado | 2,42 s | 900 MB |
+
+Leitura: o limite evita o cenário mais caro, mas não o torna mais rápido. Para um caso dentro do limite, o custo é o mesmo, então o planejamento não adiciona custo mensurável. Não foi medido nenhum caso de prévia, porque a prévia ainda não existe.
+
+Não medido: Windows, outros processadores, GPU e imagens de outros formatos.
+
+### Medição: prévia e cache (2026-12-19)
+
+- **Hardware, software e método:** os mesmos da medição anterior. `tools/bench_render.py`, um processo por cenário, 5 repetições por medição. A renderização completa limpa o cache antes de cada chamada, para ser comparável com a linha de base, que decodificava a cada chamada.
+- **Prévia fria:** primeira chamada, com decodificação. **Prévia quente:** mediana com o cache preenchido, que é o caso do palco enquanto um controle é arrastado.
+
+| Cenário | Saída completa | Renderização completa (mediana) | Prévia fria | Prévia quente (mediana) | Memória de pico |
+|---|---|---|---|---|---|
+| 6000×4000, rotação 15°, escala 100% | 37,0 MP | 2,37 s | 0,68 s | 0,52 s | 900 MB |
+| 6000×4000, rotação 0°, escala 100% | 24,0 MP | 0,53 s | 0,41 s | 0,23 s | 622 MB |
+
+Leitura: a prévia quente é cerca de 4,6 vezes mais rápida no primeiro cenário e cerca de 2,3 vezes no segundo. Medição de etapas, na mesma máquina: redução de 24 MP para 2048 pixels, 0,34 s com LANCZOS direto e 0,08 s com redução por fator inteiro antes dele.
+
+Não medido: prévia após uma sequência longa de mudanças, consumo de memória do cache ao longo do uso, Windows.
+
+### Arraste de controle (2026-12-20)
+
+- **Hardware e software:** os mesmos da medição anterior (Intel Xeon, 2 CPUs, 8 GB, Linux; Python 3.13.18; PySide6 6.12.1; janela offscreen).
+- **Método:** `tools/bench_drag.py`. Imagem de 6000×4000, 60 eventos do controle de brilho, um evento a cada 16 ms, seguidos de soltar o controle. Conta renderizações de prévia e o tempo gasto nelas. O mesmo script foi rodado no commit `b68becc` (antes) e na árvore de trabalho (depois), na mesma sessão.
+
+| Versão | Renderizações de prévia | Tempo de renderização | Duração do arraste |
+|---|---|---|---|
+| b68becc (uma renderização por evento) | 60 | 14,6 s | 15,9 s |
+| Atual (agendada a cada 40 ms) | 20 | 4,7 s | 5,7 s |
+
+Leitura: o agendamento corta o trabalho em cerca de três vezes e deixa o valor final correto. A interface ainda fica ocupada durante as renderizações, porque elas são síncronas. Este número não é fluidez: é a quantidade de trabalho, medida na mesma máquina.
+
+Não medido: Windows, outros processadores, tamanhos de imagem diferentes de 6000×4000 e gestos reais com mouse.
+
+### Arraste com rascunho (2026-12-20)
+
+Mesmo script e máquina, 60 eventos a cada 16 ms, imagem de 6000×4000. A linha de base é o commit `8ef2994`, extraído com `git archive` e rodado com o mesmo `tools/bench_drag.py`.
+
+| Versão | Renderizações | Tempo de renderização | Duração do arraste |
+|---|---|---|---|
+| 8ef2994 (prévia de 2048 px a cada 40 ms) | 20 | 4,69 s | 5,68 s |
+| Atual (rascunho de 1024 px, prévia final ao acomodar ou soltar) | 21 | 2,42 s | 3,11 s |
+
+Leitura: o rascunho corta o tempo de renderização durante o arraste pela metade. A interface ainda fica ocupada durante cada rascunho. Este número mede trabalho, não fluidez.
+
+## Como registrar um resultado
+
+Para cada execução, registrar:
+
+- Data e commit testado.
+- Comando executado.
+- Hardware e sistema operacional.
+- Resultado (aprovado, reprovado, não executado).
+- Motivo, se não executado.
+
+## Registro de execuções
+
+| Data | Commit | Escopo | Resultado | Observação |
+|---|---|---|---|---|
+| 2026-12-19 | — | Etapa 0 (documentação) | Não aplicável | Sem código; nenhum teste executado |
+| 2026-12-19 | Primeiro commit da Etapa 1 | Etapa 1: 46 testes | 46 aprovados, 0 reprovados | Ambiente: Linux, Python 3.13.18, PySide6 6.12.1, pytest 9.2.0, Qt em modo offscreen. Não executado em Windows |
+| 2026-12-19 | Etapa 2 em andamento (importação, ajustes, palco, painéis, desfazer, recorte e lista de camadas) | Etapa 2: 157 testes no total | 157 aprovados, 0 reprovados | Ambiente: Linux, Python 3.13.18, PySide6 6.12.1, Pillow 13.0.0, pytest 9.2.0, Qt em modo offscreen. Não executado em Windows |
+
+Verificação estática: `pyflakes src tests` sem avisos.
+
+Verificação manual: a janela principal foi renderizada offscreen e inspecionada em imagem. O programa também foi iniciado pelo ponto de entrada `python -m animaface2d` sem erros.
+
+Não executado: Windows 10 e 11, telas de alta densidade de pixels, distribuição empacotada.
+| 2026-12-19 | Etapa 2: lista de camadas | Etapa 2: 157 testes no total | 157 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows |
+| 2026-12-19 | Etapa 2: renomear e remover camadas | Etapa 2: 174 testes no total | 174 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows |
+| 2026-12-19 | a08bdb6 (agrupamento de comandos e restauração de recursos) | Etapa 2: 202 testes no total | 202 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows |
+| 2026-12-19 | Este commit (robustez do `.af2d`, testes de regressão do histórico e de compatibilidade) | Etapa 2: 231 testes no total, incluindo 29 de `tests/test_robustness.py` | 231 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows |
+| 2026-12-19 | Limite de pixels da imagem final (TD-013) | Etapa 2: 461 testes no total, incluindo 230 de `tests/test_output_limits.py` | 461 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows. Um defeito encontrado pelo teste (verificação na abertura pulava camadas sem recorte) foi corrigido antes do commit |
+| 2026-12-19 | Prévia reduzida e cache de imagens decodificadas (TD-014) | Etapa 2: 479 testes no total, incluindo 18 de `tests/test_preview.py` | 479 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows. Defeito encontrado pelo teste e corrigido: `DecodeCache` vazio é falso em Python, e o construtor descartava o cache recebido (`or` no lugar de comparação com `None`) |
+| 2026-12-19 | Registro de erros em arquivo (TD-015) | Etapa 2: 489 testes no total, incluindo 10 de `tests/test_error_log.py` | 489 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows. O fixture `conftest.py` isola o registro em pasta temporária: nenhum teste grava na pasta do usuário. Verificado por mutação: sem o registro em `_report`, um teste falha |
+| 2026-12-20 | Atualização do palco durante o arraste (TD-016) e mapeamento de exceções do Pillow | Etapa 2: 496 testes no total, incluindo 7 de `tests/test_drag_preview.py` e ajuste de 1 teste existente | 496 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows. Verificado por mutação: renderizar a cada evento faz 3 testes falharem. O teste existente de pixels do palco passou a esperar o intervalo, porque o contrato de atualização imediata mudou de propósito |
+| 2026-12-20 | Rascunho de 1024 px durante o arraste e prévia final ao acomodar ou soltar (TD-016) | Etapa 2: 501 testes no total, incluindo 12 de `tests/test_drag_preview.py` | 501 aprovados, 0 reprovados | Mesmo ambiente. Não executado em Windows. Verificado por mutação: sem o intervalo de acomodação, 2 testes falham |
+
+Verificação de robustez por mutação: a checagem de entrada criptografada foi removida de propósito e `test_encrypted_flag_is_rejected_before_reading` falhou; o arquivo foi restaurado e conferido byte a byte. Um primeiro teste de limite de entradas não excedia o limite real e foi corrigido.
+
